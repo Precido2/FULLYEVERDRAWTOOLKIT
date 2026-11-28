@@ -7,6 +7,7 @@ Static front-end (`index.html` + `css/` + `js/`) backed by Supabase Edge Functio
 index.html          tiny shell (loads js/boot.js)
 js/boot.js          loader: pulls views/*.html and js/*.js in order (serve over http(s), not file://)
 views/              all page markup: header, nav, toast, tabs/*.html (incl. the new Saved tab)
+js/runs.js          quest runs from the DB (saved in IndexedDB, delta-synced); js/ticker.js live card feed; sw.js service worker cache
 js/store.js         IndexedDB saved data; js/live.js background sync worker; js/bg.js card-art background; js/saved.js exports
 css/styles.css      theme (Avenir font, emerald/gold/purple palette, glass panels)
 assets/bg/          world + temple background art (1920/1080 jpg); js/bg.js crossfades them per tab
@@ -32,3 +33,8 @@ supabase/migrations 0002: pg_cron warms the quest-program index every minute + d
 4. Put the project URL and anon key in `js/env.js`.
 
 If `js/env.js` is left blank (it is now filled with the live project) the app behaves exactly as before (paste an RPC URL in the header).
+
+## Data flow
+cron (every minute) -> `txs` function syncs the quest program from Helius, backfills history, and DECODES runs into `quest_runs`.
+Browser -> `runs` function (decoded runs / SQL leaderboard / per-wallet history), `catalog` (cards, one request), `rpc` + `proxy` (cached).
+No page fetches or decodes raw on-chain data any more; the browser only keeps a cursor and asks "what changed since?".

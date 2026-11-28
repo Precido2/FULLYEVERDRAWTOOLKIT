@@ -97,22 +97,32 @@ function renderFeed(cutoff){
    <div class="card"><h3>Settled W / L</h3><div class="big">${st.wins} / ${st.losses}</div><span class="mut">${st.settled?(st.wins/st.settled*100).toFixed(0):0}% win</span></div>
    <div class="card"><h3>Hero death rate</h3><div class="big">${st.heroes?(st.lost/st.heroes*100).toFixed(1):0}%</div><span class="mut">${st.lost}/${st.heroes} heroes</span></div>
    <div class="card"><h3>Running / resolved</h3><div class="big">${all.filter(r=>r.status==='running').length} / ${all.filter(r=>r.status==='resolved').length}</div></div>`;
-  $('fTable').innerHTML=RUN_HEAD()+(list.slice(0,400).map(r=>runRow(r)).join('')||'<tr><td colspan="9" class="mut">No runs match this filter.</td></tr>');
+  $('fTable').innerHTML=RUN_HEAD()+(list.slice(0,feedShow).map(r=>runRow(r)).join('')||'<tr><td colspan="9" class="mut">No runs match this filter.</td></tr>')+(list.length>feedShow?`<tr><td colspan="9"><button class="sec" id="feedMore">Show ${Math.min(500,list.length-feedShow)} more (${list.length-feedShow} hidden)</button></td></tr>`:'');
+  const fm=$('feedMore');if(fm)fm.onclick=()=>{feedShow+=500;renderFeed(cutoff)};
   hookWalletLinks($('fTable'));
   return list.length;
 }
 let lastCutoff=0;
+let feedShow=300;
 async function loadFeed(){
   const btn=$('feedBtn');if(btn.disabled)return;btn.disabled=true;$('fStatus').className='status';rateMsgEl=$('fStatus');
   try{
     const cutoff=Math.floor(Date.now()/1000)-(+$('feedWin').value);lastCutoff=cutoff;
-    if(!Object.keys(CATALOG).length)loadCatalog(); // background: names/rarity for images
-    const txs=await programTxsSince(cutoff,(a,b,t)=>$('fStatus').textContent=`Loading txs ${a}${t?` · back to ${new Date(t*1000).toLocaleTimeString()}`:''}…`);
-    buildRuns(txs,RUNS);renderFeed(cutoff);
-    let filled=0;
-    if($('feedFill').checked){filled=await fillPartial(Object.values(RUNS).filter(r=>runTime(r)>=cutoff),$('fStatus'));buildRuns([],RUNS)}
-    const shown=renderFeed(cutoff);
-    $('fStatus').textContent=`${txs.length} txs in window · ${shown} runs shown${filled?` · filled ${filled} partial`:''} · updated ${new Date().toLocaleTimeString()}`;
+    if(!Object.keys(CATALOG).length)loadCatalog(); // names/rarity for the card images
+    if(backendOn()){
+      await RUNS_READY;renderFeed(cutoff);                     // saved data first: instant
+      $('fStatus').textContent='Syncing…';
+      await loadRuns(cutoff,(a,b)=>$('fStatus').textContent=`Loading runs ${a}${b?'/'+b:''}…`);
+      const shown=renderFeed(cutoff);
+      $('fStatus').textContent=`${shown} runs · served from the saved database · updated ${new Date().toLocaleTimeString()}`;
+    }else{
+      const txs=await programTxsSince(cutoff,(a,b,t)=>$('fStatus').textContent=`Loading txs ${a}${t?` · back to ${new Date(t*1000).toLocaleTimeString()}`:''}…`);
+      buildRuns(txs,RUNS);renderFeed(cutoff);
+      let filled=0;
+      if($('feedFill')&&$('feedFill').checked){filled=await fillPartial(Object.values(RUNS).filter(r=>runTime(r)>=cutoff),$('fStatus'));buildRuns([],RUNS)}
+      const shown=renderFeed(cutoff);
+      $('fStatus').textContent=`${txs.length} txs in window · ${shown} runs shown${filled?` · filled ${filled} partial`:''} · updated ${new Date().toLocaleTimeString()}`;
+    }
   }catch(e){$('fStatus').className='status err';$('fStatus').textContent=e.message}
   btn.disabled=false;
 }
@@ -126,15 +136,17 @@ $('wqBtn').onclick=async()=>{
   const w=$('wqWallet').value.trim();if(!w)return;store.set('ed_wallet',w);
   const btn=$('wqBtn');btn.disabled=true;$('wqStatus').className='status';rateMsgEl=$('wqStatus');$('wqSummary').innerHTML='';$('wqTable').innerHTML='';
   try{
-    const txs=await addrTxs(w,+$('wqN').value,(a,b)=>$('wqStatus').textContent=`Scanning txs ${a}/${b}…`);
-    const runs=buildRuns(txs);
-    // resolve txs don't include the wallet: fetch draws per run (optional, costs 1 request per run)
-    const need=$('wqDraws').checked?Object.values(runs).filter(r=>!r.draws&&r.run&&r.player===w):[];
-    for(let i=0;i<need.length;i++){
-      $('wqStatus').textContent=`Fetching draws ${i+1}/${need.length}…`;
-      buildRuns(await addrTxs(need[i].run,10),runs);
+    let list,scanned;
+    if(backendOn()){
+      const win=$('wqWin').value,since=win==='week'?weeklyReset():win==='0'?0:Math.floor(Date.now()/1000)-(+win);
+      list=await loadPlayerRuns(w,since,(a,b)=>$('wqStatus').textContent=`Loading runs ${a}${b?'/'+b:''}…`);scanned='from the saved database';
+    }else{
+      const txs=await addrTxs(w,+($('wqN')?$('wqN').value:300),(a,b)=>$('wqStatus').textContent=`Scanning txs ${a}/${b}…`);
+      const runs=buildRuns(txs);
+      const need=($('wqDraws')&&$('wqDraws').checked)?Object.values(runs).filter(r=>!r.draws&&r.run&&r.player===w):[];
+      for(let i=0;i<need.length;i++){$('wqStatus').textContent=`Fetching draws ${i+1}/${need.length}…`;buildRuns(await addrTxs(need[i].run,10),runs)}
+      list=Object.values(runs).filter(r=>r.player===w).sort((a,b)=>(b.started||b.settled||0)-(a.started||a.settled||0));scanned=txs.length+' wallet txs scanned';
     }
-    const list=Object.values(runs).filter(r=>r.player===w).sort((a,b)=>(b.started||b.settled||0)-(a.started||a.settled||0));
     const st=runStats(list);
     $('wqSummary').innerHTML=`
      <div class="card"><h3>Quests found</h3><div class="big">${st.total}</div></div>
@@ -145,7 +157,7 @@ $('wqBtn').onclick=async()=>{
     officialTickets(w).then(d=>{const el=$('wqOfficial');if(!el)return;const c=d?.current;
       el.innerHTML=c?`<h3>Official score (week ${c.week})</h3><div class="big">${fmt(c.score)}</div><span class="mut">rank ${c.rank??'–'} of ${c.entrants} · raffle ${(c.raffle_chance*100).toFixed(2)}%</span>`:'<h3>Official score</h3><div class="big">–</div>'});
     $('wqTable').innerHTML=RUN_HEAD(false)+list.map(r=>runRow(r,false)).join('')||'<tr><td>No quest txs in this range.</td></tr>';
-    $('wqStatus').textContent=`${txs.length} wallet txs scanned · ${list.length} quests`;
+    $('wqStatus').textContent=`${list.length} quests · ${scanned}`;
   }catch(e){$('wqStatus').className='status err';$('wqStatus').textContent=e.message}
   btn.disabled=false;
 };

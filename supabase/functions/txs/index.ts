@@ -52,7 +52,118 @@ async function page(address: string, before?: string): Promise<Any[]> {
   throw new Error("upstream busy");
 }
 
-async function syncAddress(sb: Any, address: string, limit: number, since: number, fwdPages = 40) {
+// ---------------- quest decoder (server-side; mirrors the old browser decoder) ----------------
+const INV_PROGRAM = "EaWSGGSZcScR4H8UQaY6EThML5MZNZD4gjC7rWiskZzj";
+const DISC: Record<string, string> = { f161b4f540169465: "start_quest", f4b276818122063a: "resolve_quest", "9ec05ea4f575ac1f": "settle_quest" };
+const INV_DISC: Record<string, string> = { b16931d70376711f: "lock_items", "0cd82c296aea68a0": "return_items", "07d855ee364ff591": "grant" };
+const B58A = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function b58dec(s: string): Uint8Array {
+  let n = 0n;
+  for (const c of s) { const i = B58A.indexOf(c); if (i < 0) throw 0; n = n * 58n + BigInt(i); }
+  const out: number[] = [];
+  while (n > 0n) { out.push(Number(n & 255n)); n >>= 8n; }
+  for (const c of s) { if (c === "1") out.push(0); else break; }
+  return new Uint8Array(out.reverse());
+}
+const hex = (b: Uint8Array, a = 0, e = b.length) => Array.from(b.slice(a, e)).map((x) => x.toString(16).padStart(2, "0")).join("");
+const u16 = (b: Uint8Array, o: number) => b[o] | (b[o + 1] << 8);
+const u32 = (b: Uint8Array, o: number) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+const ascii = (b: Uint8Array, a: number, e: number) => String.fromCharCode(...b.slice(a, e));
+
+function decodeQuestIx(data: string, accounts: string[]): Any {
+  let b: Uint8Array; try { b = b58dec(data); } catch { return null; }
+  const name = DISC[hex(b, 0, 8)]; if (!name) return { name: "unknown" };
+  if (name === "start_quest") {
+    let o = 8; const op = ascii(b, o, o + 32); o += 32; const quest = u32(b, o); o += 4; const n = u32(b, o); o += 4;
+    const party: { hero: number; equip: number }[] = [];
+    for (let i = 0; i < n && o + 8 <= b.length; i++) { party.push({ hero: u32(b, o), equip: u32(b, o + 4) }); o += 8; }
+    return { name, op, quest, party, rules: hex(b, o, o + 32), player: accounts[1], run: accounts[6] };
+  }
+  if (name === "resolve_quest") { const draws: number[] = []; for (let i = 0; i < 5; i++) draws.push(u16(b, 8 + i * 2)); return { name, draws, run: accounts[2] }; }
+  if (name === "settle_quest") return { name, player: accounts[0], run: accounts[4] };
+  return { name };
+}
+function decodeInvIx(data: string): Any {
+  let b: Uint8Array; try { b = b58dec(data); } catch { return null; }
+  const name = INV_DISC[hex(b, 0, 8)]; if (!name) return null;
+  if (name === "return_items") { const n = u32(b, 40), items: { slot: number; amt: number }[] = []; let o = 44; for (let i = 0; i < n && o + 6 <= b.length; i++) { items.push({ slot: u32(b, o), amt: u16(b, o + 4) }); o += 6; } return { name, items }; }
+  if (name === "grant") { const vals: number[] = []; for (let o = 40; o + 4 <= b.length; o += 4) vals.push(u32(b, o)); return { name, vals }; }
+  return { name };
+}
+function derive(r: Any) {
+  if (r.party && r.returned) {
+    const left: Record<number, number> = {};
+    r.returned.forEach((x: Any) => left[x.slot] = (left[x.slot] || 0) + x.amt);
+    r.survivors = r.party.map((p: Any) => { const s = p.hero - 1; if (left[s] > 0) { left[s]--; return true; } return false; });
+    r.party.forEach((p: Any) => { if (p.equip) { const s = p.equip - 1; if (left[s] > 0) left[s]--; } });
+    const slots = new Set(r.party.flatMap((p: Any) => [p.hero - 1, p.equip - 1]));
+    r.loot = Object.entries(left).filter(([s, a]) => (a as number) > 0 && !slots.has(+s)).map(([s, a]) => ({ slot: +s, amt: a }));
+  }
+  r.status = r.settled ? "settled" : r.resolved ? "resolved" : r.started ? "running" : "partial";
+  r.heroes = r.party ? r.party.length : 0;
+  r.lost = r.survivors ? r.survivors.filter((v: boolean) => !v).length : 0;
+  r.win = r.survivors ? r.survivors.some(Boolean) : null;
+  r.last_time = Math.max(r.started || 0, r.resolved || 0, r.settled || 0);
+}
+
+// Turn stored program txs into quest_runs rows (idempotent; resumes from `decoded_at is null`).
+async function decodePending(sb: Any, budgetMs = 25000) {
+  const t0 = Date.now(); let n = 0;
+  while (Date.now() - t0 < budgetMs) {
+    const { data, error } = await sb.from("txs").select("signature,block_time,tx").eq("address", QUEST_PROGRAM)
+      .is("decoded_at", null).order("block_time", { ascending: true }).limit(400);
+    if (error || !data?.length) break;
+    const patches = new Map<string, Any>();
+    for (const row of data) {
+      const tx = row.tx, t = row.block_time, sig = row.signature;
+      const ixs = tx?.transaction?.message?.instructions || [];
+      const inner = (tx?.meta?.innerInstructions || []).flatMap((g: Any) => g.instructions || []);
+      const inv = inner.filter((x: Any) => x.programId === INV_PROGRAM).map((x: Any) => decodeInvIx(x.data)).filter(Boolean);
+      for (const ix of ixs) {
+        if (ix.programId !== QUEST_PROGRAM || !ix.data) continue;
+        const d = decodeQuestIx(ix.data, ix.accounts || []); if (!d || !d.run) continue;
+        const p = patches.get(d.run) || {}; patches.set(d.run, p);
+        if (d.name === "start_quest") Object.assign(p, { player: d.player, quest: d.quest, party: d.party, op: d.op, rules: d.rules, started: t, start_sig: sig });
+        else if (d.name === "resolve_quest") Object.assign(p, { draws: d.draws, resolved: t, resolve_sig: sig });
+        else if (d.name === "settle_quest") {
+          const ret = inv.find((x: Any) => x.name === "return_items"), gr = inv.filter((x: Any) => x.name === "grant");
+          Object.assign(p, { settle_player: d.player, settled: t, settle_sig: sig, returned: ret ? ret.items : [], grants: gr.map((g: Any) => g.vals) });
+        }
+      }
+    }
+    const ids = [...patches.keys()], existing = new Map<string, Any>();
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data: ex } = await sb.rpc("runs_by_ids", { p_ids: ids.slice(i, i + 200) });
+      (ex ?? []).forEach((r: Any) => existing.set(r.run, r));
+    }
+    const base = Date.now() * 1000; let seq = 0; const rows: Any[] = [];
+    for (const [run, p] of patches) {
+      const { settle_player, ...rest } = p;
+      const r: Any = { ...(existing.get(run) ?? {}), ...rest, run };
+      if (!r.player && settle_player) r.player = settle_player;
+      derive(r); r.updated_ms = base + (seq++);
+      rows.push(r);
+    }
+    for (let i = 0; i < rows.length; i += 200) {
+      const { error: e2 } = await sb.from("quest_runs").upsert(rows.slice(i, i + 200), { onConflict: "run" });
+      if (e2) throw new Error(e2.message);
+    }
+    const sigs = data.map((r: Any) => r.signature);
+    for (let i = 0; i < sigs.length; i += 200) await sb.rpc("mark_decoded", { p_address: QUEST_PROGRAM, p_sigs: sigs.slice(i, i + 200) });
+    n += data.length;
+  }
+  return n;
+}
+
+async function lock(sb: Any, name: string, secs: number) {
+  const { data } = await sb.from("job_lock").select("until").eq("name", name).maybeSingle();
+  if (data && new Date(data.until) > new Date()) return false;
+  await sb.from("job_lock").upsert({ name, until: new Date(Date.now() + secs * 1000).toISOString() });
+  return true;
+}
+const unlock = (sb: Any, name: string) => sb.from("job_lock").upsert({ name, until: new Date(0).toISOString() });
+
+async function syncAddress(sb: Any, address: string, limit: number, since: number, fwdPages = 40, backMax = BACK_PAGES) {
   const { data: st } = await sb.from("sync_state").select("*").eq("address", address).maybeSingle();
   const s: Any = st ?? { address, newest_time: null, newest_sig: null, oldest_time: null, oldest_sig: null, updated_at: null };
   const fresh = s.updated_at && Date.now() - new Date(s.updated_at).getTime() < FRESH_SECS * 1000;
@@ -103,7 +214,7 @@ async function syncAddress(sb: Any, address: string, limit: number, since: numbe
       .eq("address", address).gte("block_time", since);
     if (s.oldest_sig && s.oldest_time !== 0 && s.oldest_time > since && (have ?? 0) < limit) {
       let before: string = s.oldest_sig, backPages = 0, backAdded = 0;
-      while (backPages < BACK_PAGES && backAdded < limit) {
+      while (backPages < backMax && backAdded < limit) {
         const arr = await page(address, before); backPages++; pages++;
         if (!arr.length) { s.oldest_time = 0; break; }
         const rows = toRows(arr, since);
@@ -145,21 +256,33 @@ Deno.serve(async (req) => {
     if (body.stats) {
       const c = async (t: string) => (await sb.from(t).select("*", { count: "estimated", head: true })).count ?? 0;
       const { data: prog } = await sb.from("sync_state").select("newest_time,oldest_time,updated_at").eq("address", QUEST_PROGRAM).maybeSingle();
-      return json({ txs: await c("txs"), tracked: await c("tracked_addresses"), cache: await c("rpc_cache"), program: prog ?? null });
+      const und = await sb.from("txs").select("signature", { count: "exact", head: true }).eq("address", QUEST_PROGRAM).is("decoded_at", null);
+      return json({ txs: await c("txs"), tracked: await c("tracked_addresses"), cache: await c("rpc_cache"), runs: await c("quest_runs"), cards: await c("cards"), undecoded: und.count ?? 0, program: prog ?? null });
     }
 
-    if (body.all) { // background job: keep the quest program + tracked wallets warm
-      const res: Any[] = [];
-      const p = await syncAddress(sb, QUEST_PROGRAM, 1, now - 86400, 8);
-      res.push({ address: QUEST_PROGRAM, added: p.added, err: p.syncError });
-      const { data: tr } = await sb.from("tracked_addresses").select("address")
-        .order("last_synced_at", { ascending: true, nullsFirst: true }).limit(3);
-      for (const t of tr ?? []) {
-        const r = await syncAddress(sb, t.address, 200, now - 14 * 86400, 6);
-        await sb.from("tracked_addresses").update({ last_synced_at: new Date().toISOString() }).eq("address", t.address);
-        res.push({ address: t.address, added: r.added, err: r.syncError });
-      }
-      return json({ synced: res });
+    if (body.all) { // background job (pg_cron every minute, or `quick` from the runs API): sync + backfill + decode
+      if (!(await lock(sb, "sync", body.quick ? 40 : 110))) return json({ skipped: true });
+      const res: Any = {};
+      try {
+        const p = await syncAddress(sb, QUEST_PROGRAM, 1, now - 86400, 8);
+        res.program = { added: p.added, err: p.syncError };
+        if (!body.quick) { // walk history backwards until the very first tx is indexed
+          const bf = await syncAddress(sb, QUEST_PROGRAM, 1000000, 0, 0, 20);
+          res.backfill = { added: bf.added, oldest: bf.s.oldest_time, err: bf.syncError };
+        }
+        res.decoded = await decodePending(sb, body.quick ? 8000 : 30000);
+        if (!body.quick) {
+          const { data: tr } = await sb.from("tracked_addresses").select("address")
+            .order("last_synced_at", { ascending: true, nullsFirst: true }).limit(3);
+          res.tracked = [];
+          for (const t of tr ?? []) {
+            const r = await syncAddress(sb, t.address, 200, now - 14 * 86400, 6);
+            await sb.from("tracked_addresses").update({ last_synced_at: new Date().toISOString() }).eq("address", t.address);
+            res.tracked.push({ address: t.address, added: r.added, err: r.syncError });
+          }
+        }
+      } finally { await unlock(sb, "sync"); }
+      return json(res);
     }
 
     const address: string = body.address;

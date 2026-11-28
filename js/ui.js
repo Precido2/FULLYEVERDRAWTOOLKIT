@@ -17,3 +17,13 @@
   render();
   addEventListener('ed:catalog', render);
 })();
+
+// With the saved database behind everything, tabs load themselves the first time they are opened.
+(function () {
+  if (!backendOn()) return;
+  const auto = { feed: () => $('feedBtn').click(), board: () => $('lbBtn').click(), wquests: () => { if ($('wqWallet').value.trim()) $('wqBtn').click(); } };
+  const done = new Set();
+  document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+    const t = b.dataset.t; if (auto[t] && !done.has(t)) { done.add(t); setTimeout(auto[t], 0); }
+  }));
+})();

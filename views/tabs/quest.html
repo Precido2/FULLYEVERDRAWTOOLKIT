@@ -1,23 +1,35 @@
 <section id="quest">
-  <div class="card" style="margin-bottom:10px">
-    <div class="pick">
-      <img id="qImg" alt="" style="display:none">
-      <div style="flex:1">
-        <div class="row">
-          <div style="flex:1;min-width:220px"><label>Quest card</label><select id="qCard" style="width:100%"><option value="">— pick a quest (load catalog) —</option></select></div>
-          <div><label>Quest difficulty</label><select id="qDiff"></select></div>
-          <div><label>Quest rarity</label><select id="qRar"></select></div>
+  <div class="qwrap">
+    <div class="qmain">
+      <div class="card qhead">
+        <div class="qcardart"><img id="qImg" alt="" style="display:none"><div class="qph" id="qPh">?</div></div>
+        <div class="qsetup">
+          <h3>The quest</h3>
+          <div class="qrow"><label>Quest card</label><select id="qCard"><option value="">— pick a quest (load catalog) —</option></select></div>
+          <div class="qrow"><label>Difficulty</label><div class="chips" data-for="qDiff"></div><select id="qDiff" hidden></select></div>
+          <div class="qrow"><label>Quest rarity</label><div class="chips rar" data-for="qRar"></div><select id="qRar" hidden></select></div>
+          <div class="meta" id="qMeta"></div>
+          <div class="row" style="margin:4px 0 0"><button class="sec catBtn">Load card catalog</button><span class="meta catStatus"></span></div>
         </div>
-        <div class="meta" id="qMeta"></div>
-        <div class="row" style="margin:6px 0 0"><button class="sec catBtn">Load card catalog</button><span class="meta catStatus"></span></div>
       </div>
+      <div class="qtitle"><h3>Your party</h3><span class="meta">Pick cards or set rarity by hand. Switch a hero off to test smaller parties.</span></div>
+      <div class="slots" id="qHeroes"></div>
+      <div class="card qrecent"><h3>Try a recent live party</h3><div class="rp" id="qRecent"><span class="mut">Live parties appear here as quests are played.</span></div></div>
     </div>
+    <aside class="qside">
+      <div class="card qresult" id="qResult">
+        <h3>Quest success</h3>
+        <div class="gauge"><svg viewBox="0 0 140 140" aria-hidden="true"><circle class="g-bg" cx="70" cy="70" r="58"/><circle class="g-fg" id="qRing" cx="70" cy="70" r="58" transform="rotate(-90 70 70)"/></svg>
+          <div class="g-txt"><div class="res" id="qRes">–</div><div class="g-sub" id="qVerdict"></div></div></div>
+        <div class="bar" style="display:none"><i id="qBar" style="width:0"></i></div>
+        <div class="stats">
+          <div><span class="mut">Expected survivors</span><b id="qExp">–</b></div>
+          <div><span class="mut">Everyone dies</span><b id="qDie">–</b></div>
+          <div><span class="mut">Party size</span><b id="qSize">–</b></div>
+        </div>
+        <p class="mut" id="qDetail"></p>
+      </div>
+      <p class="meta qformula">Hero survival = base(difficulty) + rarity gap + 5% skill + 5% trait + equipment, clamped 5–95%. Success = 1 − Π(1 − sᵢ). Rules from community docs (everdraw-assistant.xyz) — verify in game.</p>
+    </aside>
   </div>
-  <div class="hero" id="qHeroes"></div>
-  <div class="card" style="margin-top:10px">
-    <h3>Quest success</h3><div class="res" id="qRes">–</div>
-    <div class="bar"><i id="qBar" style="width:0"></i></div>
-    <p class="mut" id="qDetail"></p>
-  </div>
-  <p class="mut">Formula: hero survival = base(difficulty) + rarity gap + 5% skill + 5% trait + equipment, clamped 5–95%. Success = 1 − Π(1 − sᵢ). Rules from community docs (everdraw-assistant.xyz) — verify in game.</p>
 </section>

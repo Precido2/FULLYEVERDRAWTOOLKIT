@@ -12,6 +12,12 @@ async function loadCatalog(force=false){
   if(catLoading)return catLoading;
   if(!force&&Object.keys(CATALOG).length>100){fillPickers();return}
   catLoading=(async()=>{
+    if(backendOn()){ // the server keeps the catalog in the database: ONE request instead of ~600
+      try{const j=await backend('catalog',{refresh:force});
+        if(j.cards&&Object.keys(j.cards).length>20){CATALOG=j.cards;store.set('ed_cards_v1',JSON.stringify({t:Date.now(),cards:CATALOG}));
+          catStatus(`Catalog: ${Object.keys(CATALOG).length} cards`);fillPickers();emit('ed:catalog');if(lastCutoff)renderFeed(lastCutoff);return}
+      }catch(e){}
+    }
     const found={};let miss=0,id=1,fails=0,maxSeen=0;const CONC=16;
     while(true){
       const ids=Array.from({length:CONC},(_,k)=>id+k);id+=CONC;

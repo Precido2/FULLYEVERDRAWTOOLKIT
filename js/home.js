@@ -75,7 +75,7 @@ async function loadHomeLive(){
   const el=$('hLive');if(!hasRpc()){toast('Add an RPC URL first');return}
   el.className='';if(!el.dataset.ready)el.innerHTML='<div class="mut">Loading live quests…</div>';
   try{
-    const cut=Math.floor(Date.now()/1000)-900;buildRuns(await programTxsSince(cut),RUNS);
+    const cut=Math.floor(Date.now()/1000)-900;if(backendOn()){await RUNS_READY;await loadRuns(cut)}else buildRuns(await programTxsSince(cut),RUNS);
     const runs=Object.values(RUNS).filter(r=>runTime(r)>=cut).sort((a,b)=>runTime(b)-runTime(a));
     const set=runs.filter(r=>r.settled>=cut),st=runStats(set),players=new Set(runs.map(r=>r.player).filter(Boolean)).size;
     el.innerHTML=`<div class="kpi" style="margin-bottom:10px">

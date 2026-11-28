@@ -19,7 +19,13 @@ $('lbSort').onchange=renderBoard;
 $('lbBtn').onclick=async()=>{
   const btn=$('lbBtn');btn.disabled=true;$('lbStatus').className='status';rateMsgEl=$('lbStatus');
   try{
-    const w=$('lbWin').value,cutoff=w==='week'?weeklyReset():Math.floor(Date.now()/1000)-(+w);
+    const w=$('lbWin').value,cutoff=w==='week'?weeklyReset():w==='0'?0:Math.floor(Date.now()/1000)-(+w);
+    let T0=null;
+    if(backendOn()){ // aggregated by SQL on the server over the saved runs
+      $('lbStatus').textContent='Loading…';
+      const j=await backend('runs',{leaderboard:true,since:cutoff,limit:2000});
+      LB_ROWS=j.rows.map(x=>({...x}));T0=j.totals;
+    }else{
     const txs=await programTxsSince(cutoff,(a,b,t)=>$('lbStatus').textContent=`Scanning quest txs: ${a}${t?` · reached ${new Date(t*1000).toLocaleString()}`:''}…`);
     buildRuns(txs,RUNS);
     const by={};
@@ -30,14 +36,16 @@ $('lbBtn').onclick=async()=>{
       if(r.survivors){x.settled++;const win=r.survivors.some(Boolean);win?x.wins++:x.losses++;x.heroes+=r.party.length;x.lost+=r.survivors.filter(v=>!v).length}
       else x.open++;
     }
-    LB_ROWS=Object.values(by);renderBoard();
+    LB_ROWS=Object.values(by);}
+
+    renderBoard();
     const T=LB_ROWS.reduce((a,x)=>({q:a.q+x.quests,w:a.w+x.wins,l:a.l+x.losses,h:a.h+x.heroes,d:a.d+x.lost}),{q:0,w:0,l:0,h:0,d:0});
     $('lbSummary').innerHTML=`
      <div class="card"><h3>Players</h3><div class="big">${LB_ROWS.length}</div></div>
      <div class="card"><h3>Quests started</h3><div class="big">${fmt(T.q)}</div></div>
      <div class="card"><h3>Global win rate</h3><div class="big">${T.w+T.l?(T.w/(T.w+T.l)*100).toFixed(1):0}%</div></div>
      <div class="card"><h3>Heroes lost</h3><div class="big">${fmt(T.d)}</div><span class="mut">of ${fmt(T.h)} sent</span></div>`;
-    $('lbStatus').textContent=`${txs.length} txs since ${new Date(cutoff*1000).toLocaleString()} · ${new Date().toLocaleTimeString()}`;
+    $('lbStatus').textContent=`${backendOn()?'computed on the server from saved runs':'scanned on-chain'} · since ${cutoff?new Date(cutoff*1000).toLocaleString():'the beginning'} · ${new Date().toLocaleTimeString()}`;
   }catch(e){$('lbStatus').className='status err';$('lbStatus').textContent=e.message}
   btn.disabled=false;
 };
