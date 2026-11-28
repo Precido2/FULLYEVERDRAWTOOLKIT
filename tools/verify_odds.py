@@ -6,6 +6,8 @@
   python3 tools/verify_odds.py --dump d.json   # save what was pulled
   python3 tools/verify_odds.py --file d.json   # re-analyse offline
 
+Only SETTLED runs (survivors known) are scored; runs that are merely 'resolved' have draws but no outcome yet.
+
 Formula under test (js/odds.js):
   s = clamp(base(difficulty) + GAP[hero][quest] + 5*skill + 5*trait + equip, 5, 95)
   quest success = 1 - prod(1 - s_i)
@@ -63,17 +65,18 @@ def ll(p, y):  # log-likelihood of one outcome at probability p (percent)
 def observations(data):
     cards = {int(k): v for k, v in data['cards'].items()}
     obs, runs = [], []
+    js = lambda x: json.loads(x) if isinstance(x, str) else x
     for r in data['runs']:
-        party, surv, q = r.get('party'), r.get('survivors'), cards.get(r.get('quest'))
+        party, surv, draws, q = js(r.get('party')), js(r.get('survivors')), js(r.get('draws')), cards.get(r.get('quest'))
         if not party or not surv or len(party) != len(surv) or not q or q.get('rarity') not in RAR: continue
         rows = []
-        for p, alive in zip(party, surv):
+        for i, (p, alive) in enumerate(zip(party, surv)):
             h = cards.get(p['hero']); e = cards.get(p['equip']) if p.get('equip') else None
             if not h or h.get('rarity') not in RAR: rows = None; break
             rows.append(dict(quest=r['quest'], qr=RAR.index(q['rarity']), hr=RAR.index(h['rarity']),
                 skill=int(bool(h.get('skill')) and h['skill'] == q.get('skill')),
                 trait=int(bool(h.get('trait')) and h['trait'] == q.get('trait')),
-                er=e['rarity'] if e and e.get('rarity') in RAR else '', y=int(bool(alive)), run=r['run']))
+                er=e['rarity'] if e and e.get('rarity') in RAR else '', y=int(bool(alive)), run=r['run'], di=i, dr=draws))
         if rows: obs += rows; runs.append(rows)
     return obs, runs
 
@@ -158,6 +161,29 @@ def analyse(data, min_n):
     rows += [resid(f'hero {RAR[h]} on {RAR[q]} quest', lambda o, h=h, q=q: o['hr'] == h and o['qr'] == q) for h in range(4) for q in range(4)]
     rows += [resid('prediction hit the 95% clamp', lambda o: o['p'] >= 95), resid('prediction hit the 5% clamp', lambda o: o['p'] <= 5)]
     table([r for r in rows if r], ['group', 'n', 'predicted', 'actual', 'gap (pts)', 'within 2 SE'])
+
+    # 4b. deterministic test: hero i survives iff draws[i+k] < survival_bps (k=1 per the community docs)
+    print('\n== 4b. Draw test: does draws[i+k] < s*100 reproduce every survivor? (hard yes/no, no statistics) ==')
+    D = [o for o in obs if o['dr'] and len(o['dr']) > o['di'] + 1]
+    if len(D) < 30: print('(too few runs with on-chain draws)')
+    else:
+        byq = defaultdict(list)
+        for o in D: byq[o['quest']].append(o)
+        def viol(rows, k, b): return sum((o['dr'][o['di'] + k] < pred(b, o['hr'], o['qr'], o['skill'], o['trait'], o['er'], rec) * 100) != bool(o['y'])
+                                         for o in rows if len(o['dr']) > o['di'] + k)
+        rows_out = []
+        for k in (0, 1, 2):
+            tot = sum(min(viol(rows, k, d) for d in DIFF.values()) for rows in byq.values())
+            n = sum(1 for o in D if len(o['dr']) > o['di'] + k)
+            rows_out.append([f'draws[i+{k}]', n, tot, f'{100 * (1 - tot / max(n, 1)):.1f}%'])
+        table(rows_out, ['rule', 'heroes', 'mismatches (best documented base per quest)', 'exact agreement'])
+        print('A correct rule + correct formula gives ~100%. Pure chance would be ~50-60%. Quests with mismatches:')
+        bad = []
+        for q, rows in byq.items():
+            v = {d: viol(rows, 1, d) for d in DIFF.values()}; bd = min(v, key=v.get)
+            free = min(range(0, 101), key=lambda b: viol(rows, 1, b))
+            if v[bd]: bad.append([q, len(rows), bd, v[bd], free, viol(rows, 1, free)])
+        table(sorted(bad, key=lambda r: -r[3])[:20], ['quest', 'heroes', 'best doc. base', 'mismatches', 'best any base', 'mismatches']) if bad else print('none - every hero outcome matches')
 
     # 5. quest-level: success rule and independence
     print('\n== 5. Quest level: success = 1 - prod(1 - s) and independence ==')
