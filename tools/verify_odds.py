@@ -5,6 +5,7 @@
   python3 tools/verify_odds.py --days 30       # only runs from the last 30 days
   python3 tools/verify_odds.py --dump d.json   # save what was pulled
   python3 tools/verify_odds.py --file d.json   # re-analyse offline
+  python3 tools/verify_odds.py --rows mine.jsonl   # score rows you pasted from the Supabase table
 
 Only SETTLED runs (survivors known) are scored; runs that are merely 'resolved' have draws but no outcome yet.
 
@@ -39,9 +40,18 @@ def load_cfg(path='js/env.js'):
     s = open(path).read()
     return {k: re.search(k + r"\s*:\s*'([^']+)'", s).group(1) for k in ('API_URL', 'ANON_KEY')}
 
-def fetch(days):
+def read_rows(path):  # rows copied from the Supabase table, one JSON object per line (junk before the first '{' is ignored)
+    out = []
+    for line in open(path):
+        if '{' in line:
+            try: out.append(json.loads(line[line.index('{'):]))
+            except ValueError: print('skipped an unreadable line', file=sys.stderr)
+    return out
+
+def fetch(days, rows_file=None):
     cfg = load_cfg()
     cards = backend(cfg, 'catalog', {})['cards']
+    if rows_file: return {'cards': cards, 'runs': read_rows(rows_file)}
     since = int(time.time() - days * 86400) if days else 0
     runs, off = [], 0
     while True:
@@ -206,8 +216,8 @@ def analyse(data, min_n):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--days', type=int, default=0, help='only runs from the last N days (0 = all)')
-    ap.add_argument('--file'); ap.add_argument('--dump'); ap.add_argument('--min-n', type=int, default=30)
+    ap.add_argument('--file'); ap.add_argument('--rows', help='file of pasted quest_runs rows (JSON per line); cards still come from your catalog'); ap.add_argument('--dump'); ap.add_argument('--min-n', type=int, default=30)
     a = ap.parse_args()
-    data = json.load(open(a.file)) if a.file else fetch(a.days)
+    data = json.load(open(a.file)) if a.file else fetch(a.days, a.rows)
     if a.dump: json.dump(data, open(a.dump, 'w')); print('saved', a.dump, file=sys.stderr)
     analyse(data, a.min_n)
