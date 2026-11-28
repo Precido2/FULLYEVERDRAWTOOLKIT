@@ -1,0 +1,1088 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Everdraw Toolkit</title>
+<style>
+:root{--bg:#120826;--panel:#1d0d40;--panel2:#26124f;--line:#3a2272;--txt:#efe9ff;--mut:#a99bd0;--acc:#b98cff;--acc2:#ffd166;--ok:#5be3a1;--bad:#ff6b8b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--panel)}
+h1{margin:0;font-size:18px;letter-spacing:.5px}h1 span{color:var(--acc)}
+.rpc{display:flex;gap:6px;flex:1;max-width:560px;min-width:240px}
+input,select,button{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input{flex:1;min-width:0}button{cursor:pointer;background:var(--acc);color:#1a0b3a;font-weight:600;border:0}button.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:wait}
+nav{display:flex;gap:4px;padding:8px 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;color:var(--mut);border:0;padding:8px 12px;border-radius:8px;white-space:nowrap}nav button.on{background:var(--panel2);color:var(--txt)}
+main{padding:16px;max-width:1200px;margin:0 auto}section{display:none}section.on{display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h3{margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:500}.big{font-size:22px;font-weight:700}
+.nft{display:flex;flex-direction:column;gap:6px}.nft img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#0006}
+.nft .n{font-weight:600;font-size:13px}.tag{display:inline-block;font-size:11px;padding:2px 6px;border-radius:6px;background:var(--panel2);color:var(--mut);margin:0 4px 4px 0}
+.tag.ok{color:var(--ok)}.tag.bad{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500}
+td.mono,.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+.mut{color:var(--mut)}.status{margin:8px 0;color:var(--mut);min-height:20px}.err{color:var(--bad)}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--mut);margin:6px 0 2px}label.chk{display:flex;gap:6px;align-items:center;color:var(--txt)}label.chk input{flex:0 0 auto;width:auto;margin:0}
+.res{font-size:32px;font-weight:800;color:var(--acc2)}.bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+a{color:var(--acc)}.scroll{overflow-x:auto}
+.party{display:flex;gap:6px;align-items:flex-end}
+.cc{position:relative;width:46px;flex:0 0 46px}
+.cc img.h{width:46px;height:64px;object-fit:cover;border-radius:6px;border:2px solid var(--line);background:#0006;display:block}
+.cc img.e{position:absolute;right:-6px;bottom:-6px;width:24px;height:33px;object-fit:cover;border-radius:4px;border:1px solid var(--acc2);background:#000}
+.cc .x{position:absolute;left:2px;top:2px;font-size:11px;line-height:1}
+.cc.dead img.h{filter:grayscale(1) brightness(.55)}
+.r-Common{border-color:#9aa0a6!important}.r-Rare{border-color:#4ea1ff!important}.r-Epic{border-color:#b26bff!important}.r-Legendary{border-color:#ffb020!important}
+.qc{display:flex;gap:6px;align-items:center}.qc img{width:34px;height:47px;object-fit:cover;border-radius:5px;border:2px solid var(--line)}
+.pick{display:flex;gap:10px;align-items:flex-start}.pick img{width:84px;height:117px;object-fit:cover;border-radius:8px;border:2px solid var(--line);background:#0006}
+.pick .eq{width:56px;height:78px}
+.meta{font-size:12px;color:var(--mut)}
+.hgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.span4{grid-column:span 4}.span6{grid-column:span 6}.span8{grid-column:span 8}.span12{grid-column:span 12}
+@media(max-width:900px){.span4,.span6,.span8{grid-column:span 12}}
+.kpi{display:flex;gap:16px;flex-wrap:wrap}.kpi>div{min-width:110px}.kpi .big{font-size:26px}
+.cd{font-variant-numeric:tabular-nums;font-size:30px;font-weight:800;color:var(--acc2);letter-spacing:.5px}
+.weeks{display:flex;gap:4px;margin-top:10px}.weeks i{flex:1;height:8px;border-radius:4px;background:var(--panel2)}.weeks i.done{background:var(--acc)}.weeks i.now{background:var(--acc2)}
+.mini td{padding:5px 6px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ccard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.ccard img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:8px;border:2px solid var(--line);background:#0006}
+.ccard .n{font-weight:700;font-size:13px}.ccard .d{font-size:11px;color:var(--mut);font-style:italic}
+.pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mut);margin:0 3px 3px 0}
+.pill.Common{color:#c9ced3}.pill.Rare{color:#7db9ff}.pill.Epic{color:#c99bff}.pill.Legendary{color:#ffc552}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:12px}
+.gw{display:flex;gap:6px;flex:1;max-width:420px;min-width:220px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--acc);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+nav{position:sticky;top:0;background:var(--bg);z-index:5}
+@media(max-width:600px){main{padding:12px}.res{font-size:26px}header{padding:12px}.rpc,.gw{max-width:none;min-width:100%}.cd{font-size:24px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>EVERDRAW <span>TOOLKIT</span></h1>
+  <div class="gw"><input id="gWallet" placeholder="Your wallet (used on every tab)"><button class="sec" id="gGo">Go</button><button class="sec" id="gShare" title="Copy shareable link">🔗</button></div>
+  <div class="rpc">
+    <input id="rpc" placeholder="DAS RPC URL e.g. https://mainnet.helius-rpc.com/?api-key=KEY">
+    <button class="sec" id="saveRpc">Save</button>
+  </div>
+</header>
+<nav id="tabs">
+  <button data-t="home" class="on">🏠 Home</button>
+  <button data-t="portfolio">Portfolio</button>
+  <button data-t="scanner">Collection Scanner</button>
+  <button data-t="feed">Quest Feed</button>
+  <button data-t="wquests">Wallet Quests</button>
+  <button data-t="board">Leaderboard</button>
+  <button data-t="market">Market</button>
+  <button data-t="quest">Quest Odds</button>
+  <button data-t="upgrade">Upgrade Calc</button>
+  <button data-t="cards">Cards</button>
+  <button data-t="packs">Packs</button>
+  <button data-t="refs">Addresses</button>
+</nav>
+<main>
+
+<!-- HOME -->
+<section id="home" class="on">
+  <div class="hgrid">
+    <div class="card span8">
+      <h3>Season Genesis</h3>
+      <div class="kpi">
+        <div><div class="mut">Week</div><div class="big" id="hWeek">–</div></div>
+        <div><div class="mut">Weekly reset in</div><div class="cd" id="hCountdown">–</div></div>
+        <div><div class="mut">Season ends</div><div class="big" style="font-size:16px" id="hEnd">–</div></div>
+      </div>
+      <div class="weeks" id="hWeeks"></div>
+      <div class="meta" style="margin-top:8px" id="hSeasonSrc">Schedule from on-chain account 2FgTC…C3Xp</div>
+    </div>
+    <div class="card span4">
+      <h3>Weekly prize pool</h3>
+      <div class="kpi"><div><div class="mut">Rank (top 20)</div><div class="big">$4,500</div></div><div><div class="mut">Raffle</div><div class="big">$1,750</div></div></div>
+      <div class="meta">USDC per week · $50k over 8 weeks (announced figures)</div>
+    </div>
+    <div class="card span6" id="hYou">
+      <h3>You</h3>
+      <div class="empty" id="hYouBody">Enter your wallet in the header to see your score, rank, raffle odds and holdings.</div>
+    </div>
+    <div class="card span6">
+      <h3>Top 10 · official leaderboard</h3>
+      <div class="scroll"><table class="mini" id="hTop"></table></div>
+      <div class="meta" id="hTopMeta"></div>
+    </div>
+    <div class="card span8">
+      <h3>Live quests (last 15 min)</h3>
+      <div id="hLive" class="empty">Needs a Helius RPC URL in the header. <button class="sec" id="hLiveBtn" style="margin-left:6px">Load</button></div>
+    </div>
+    <div class="card span4">
+      <h3>Floors</h3>
+      <table class="mini" id="hFloors"></table>
+    </div>
+  </div>
+</section>
+
+<!-- CARDS -->
+<section id="cards">
+  <div class="row">
+    <input id="cSearch" placeholder="Search name or description" style="max-width:260px">
+    <select id="cKind"><option value="">All kinds</option></select>
+    <select id="cRar"><option value="">All rarities</option><option>Common</option><option>Rare</option><option>Epic</option><option>Legendary</option></select>
+    <select id="cSkill"><option value="">Any skill</option></select>
+    <select id="cTrait"><option value="">Any trait</option></select>
+    <button class="sec catBtn">Load card catalog</button>
+  </div>
+  <div class="status catStatus" id="cStatus"></div>
+  <div class="cgrid" id="cGrid"></div>
+</section>
+
+<!-- PACKS -->
+<section id="packs">
+  <div class="row"><button id="pkBtn">Load packs from chain</button></div>
+  <div class="status" id="pkStatus"></div>
+  <div class="cgrid" id="pkGrid"></div>
+  <p class="mut">Pack definitions are accounts of the quest program (discriminator 1ba44618…); art and descriptions come from each pack's pack.json.</p>
+</section>
+
+<!-- PORTFOLIO -->
+<section id="portfolio">
+  <div class="row"><input id="wallet" placeholder="Solana wallet address"><button id="loadWallet">Load</button></div>
+  <div class="status" id="pStatus"></div>
+  <div class="grid" id="pSummary"></div>
+  <h3 class="mut" style="margin:18px 0 8px">Assets</h3>
+  <div class="grid" id="pAssets"></div>
+</section>
+
+<!-- SCANNER -->
+<section id="scanner">
+  <div class="row"><select id="scanCol"></select><button id="scanBtn">Scan collection</button><button class="sec" id="scanCsv" disabled>Export CSV</button></div>
+  <div class="status" id="sStatus"></div>
+  <div class="grid" id="sSummary"></div>
+  <div class="card scroll" style="margin-top:12px"><h3>Top holders</h3><table id="sHolders"></table></div>
+  <div class="card scroll" style="margin-top:12px"><h3>Trait breakdown</h3><table id="sTraits"></table></div>
+</section>
+
+<!-- QUEST FEED (on-chain) -->
+<section id="feed">
+  <div class="row">
+    <select id="feedWin"><option value="900">Last 15 min</option><option value="3600">Last 1 h</option><option value="10800" selected>Last 3 h</option><option value="21600">Last 6 h</option></select>
+    <select id="feedFilter"><option value="all">All runs</option><option value="complete">Complete only</option><option value="running">Running</option><option value="resolved">Resolved (unsettled)</option><option value="settled">Settled</option><option value="loss">Losses</option></select>
+    <input id="feedPlayer" placeholder="Filter wallet (optional)" style="max-width:220px">
+    <button id="feedBtn">Load from chain</button>
+    <label class="chk" style="margin:0"><input type="checkbox" id="feedFill" checked> Fill partial runs</label>
+    <label class="chk" style="margin:0"><input type="checkbox" id="feedAuto"> Auto-refresh 60s</label>
+    <button class="sec catBtn">Load card catalog</button>
+  </div>
+  <div class="status" id="fStatus"></div>
+  <div class="grid" id="fSummary"></div>
+  <div class="card scroll" style="margin-top:12px"><table id="fTable"></table></div>
+  <p class="mut">Decoded straight from quest program <span class="mono">GtsS1APA…Jw1rc</span>: <b>start_quest</b> (party), <b>resolve_quest</b> (5 draws), <b>settle_quest</b> (items returned). Hero/equip numbers are card <i>type</i> ids (players can field copies), so survivors are counted from returned amounts. Quests take ~1–3 h, so use a 3 h+ window; "Fill partial runs" looks up older starts for runs that resolved in the window (1 request each, max 40 per load, cached).</p>
+</section>
+
+<!-- WALLET QUESTS -->
+<section id="wquests">
+  <div class="row"><input id="wqWallet" placeholder="Wallet address"><select id="wqN"><option value="100">Last 100 txs</option><option value="300" selected>Last 300 txs</option><option value="1000">Last 1000 txs</option></select><label class="chk" style="margin:0"><input type="checkbox" id="wqDraws"> Fetch draws (+1 req/quest)</label><button id="wqBtn">Load on-chain</button><button class="sec" id="wqCom">Community stats</button></div>
+  <div class="status" id="wqStatus"></div>
+  <div class="grid" id="wqSummary"></div>
+  <div class="card scroll" style="margin-top:12px"><table id="wqTable"></table></div>
+</section>
+
+<!-- LEADERBOARD -->
+<section id="board">
+  <div class="row">
+    <select id="lbWin"><option value="21600">Last 6 h</option><option value="86400">Last 24 h</option><option value="week" selected>Since weekly reset (Wed 18:00 UTC)</option></select>
+    <select id="lbSort"><option value="wins">Sort: wins</option><option value="quests">Sort: quests</option><option value="winrate">Sort: win rate (≥5)</option><option value="lost">Sort: heroes lost</option></select>
+    <button id="lbBtn">Build on-chain leaderboard</button>
+    <button class="sec" id="lbCom">Official leaderboard (score)</button>
+  </div>
+  <div class="status" id="lbStatus"></div>
+  <div class="grid" id="lbSummary"></div>
+  <div class="card scroll" style="margin-top:12px"><table id="lbTable"></table></div>
+  <p class="mut">On-chain board counts quest runs per wallet from the quest program (starts, wins = ≥1 hero returned, heroes lost). Tickets/score are off-chain, so ranking differs from the official one. A full week is ~100–300 requests at 4/s; results are cached for the session. "Official leaderboard" reads Everdraw's own game API (ranked by score = tickets) and merges your on-chain stats when you've built the board.</p>
+</section>
+
+<!-- MARKET -->
+<section id="market">
+  <div class="row"><button id="mktBtn">Refresh Magic Eden stats</button></div>
+  <div class="status" id="mStatus"></div>
+  <div class="card scroll"><table id="mTable"></table></div>
+  <p class="mut">Floors from Magic Eden public API. If blocked by CORS in your browser, open the OpenSea links in the Addresses tab.</p>
+</section>
+
+<!-- QUEST -->
+<section id="quest">
+  <div class="card" style="margin-bottom:10px">
+    <div class="pick">
+      <img id="qImg" alt="" style="display:none">
+      <div style="flex:1">
+        <div class="row">
+          <div style="flex:1;min-width:220px"><label>Quest card</label><select id="qCard" style="width:100%"><option value="">— pick a quest (load catalog) —</option></select></div>
+          <div><label>Quest difficulty</label><select id="qDiff"></select></div>
+          <div><label>Quest rarity</label><select id="qRar"></select></div>
+        </div>
+        <div class="meta" id="qMeta"></div>
+        <div class="row" style="margin:6px 0 0"><button class="sec catBtn">Load card catalog</button><span class="meta catStatus"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="hero" id="qHeroes"></div>
+  <div class="card" style="margin-top:10px">
+    <h3>Quest success</h3><div class="res" id="qRes">–</div>
+    <div class="bar"><i id="qBar" style="width:0"></i></div>
+    <p class="mut" id="qDetail"></p>
+  </div>
+  <p class="mut">Formula: hero survival = base(difficulty) + rarity gap + 5% skill + 5% trait + equipment, clamped 5–95%. Success = 1 − Π(1 − sᵢ). Rules from community docs (everdraw-assistant.xyz) — verify in game.</p>
+</section>
+
+<!-- UPGRADE -->
+<section id="upgrade">
+  <div class="card">
+    <div class="row">
+      <div><label>Commons you have (same card)</label><input id="uCount" type="number" min="0" value="27"></div>
+      <div><label>Target rarity</label><select id="uTarget"><option>Rare</option><option>Epic</option><option selected>Legendary</option></select></div>
+    </div>
+    <div id="uOut"></div>
+  </div>
+  <p class="mut">3 copies → 1 of next rarity. Material cost per upgrade: C→R 2 Block/5 Battery, R→E 7/17, E→L 36/84.</p>
+</section>
+
+<!-- REFS -->
+<section id="refs">
+  <div class="card scroll"><table id="refTable"></table></div>
+  <div class="card" style="margin-top:10px">
+    <h3>Notes</h3>
+    <ul class="mut">
+      <li>Assets are Metaplex Core NFTs (program <span class="mono">CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d</span>).</li>
+      <li>Quests run on an Anchor program (no public IDL). Decoded ixs: <span class="mono">start_quest(operation_id, quest_id, party[(hero,equip)], rules_hash)</span> → <span class="mono">resolve_quest(draws:[u16;5])</span> signed by resolver → <span class="mono">settle_quest</span> (run account closed, survivors' items returned via inventory program).</li>
+      <li>Card catalog: <span class="mono">assets.everdraw.io/packs/v1/cards/&lt;id&gt;.json</span> (name, rarity, kind, skill, trait) · art <span class="mono">assets.everdraw.io/v1/cards/&lt;id&gt;.png</span>.</li>
+      <li>Official game API (CORS open): <span class="mono">everdraw-game-api-mainnet-production.up.railway.app/v1</span> → <span class="mono">/leaderboard/current/participants?limit&amp;offset</span>, <span class="mono">/wallet/&lt;addr&gt;/tickets</span>, <span class="mono">/wallet/&lt;addr&gt;/referrals</span>, <span class="mono">/wallet/&lt;addr&gt;/profile</span>.</li>
+      <li>Survival rule (matches indexed runs): hero i survives if <span class="mono">draws[i+1] &lt; survival_bps[i]</span>. Item slot = card id − 1.</li>
+      <li>"Collection key" = update authority reported by Magic Eden for each collection's items (Core collection account). Verify on Solscan before relying on it.</li>
+      <li>Portfolio + Scanner need a DAS-capable RPC (Helius, Triton, QuickNode w/ DAS). Public mainnet RPC won't work.</li>
+      <li>Treasury holds ~559 Grimoires, 101 Pack Bundles, 27 Origin Boxes (excluded from rewards).</li>
+    </ul>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const CORE_PROGRAM='CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d';
+const COLS=[
+ {id:'grimoire',name:'Grimoire',key:'EeV6ryEzptbJpCdUNznqt52QhYaRAytE1pZMFUAjwFxm',me:'grimoire_',os:'https://opensea.io/collection/grimoire-324808527',creator:'E1Qdyqev6VhxfEGySf4v925yoZ4RarCB3Ub1kx2TszVv',sample:'CZ46HGyePaxTpG46zrNtag4XTXzg6XtHyoRqa6ChvbNp'},
+ {id:'pfp',name:'Everdraw PFP',key:'CjhpNNUFGiFU8oF6kCLajySuHBEura8qsQTVLpUeSahW',me:'everdraw',os:'https://opensea.io/collection/everdraw',creator:'6qjaMqS5xMRJ8pKuc4RkUSc9iTAvXADc3afvwtvEzva8',sample:'Pfh7SEhYaD3GaTgoY1UyvuY59CEHmDBwk3hWtLJEmiV'},
+ {id:'origin',name:'Origin Box',key:'6et4FAaW5YHVjAjptyKM35CQNEDU5WJzXBqieP1UqRDM',me:'origin_box',os:'https://opensea.io/collection/origin-box-481439463',sample:'98v4Tns6kF63s2Av4DwGceJb3564EX5wfaAtevqpcDMR'},
+ {id:'bundle',name:'Pack Bundle',key:'VCMAdYXzhCkbnQSFvnai93Q2FP4D59P9pS2PRTx9LU8',me:'pack_bundle',os:'https://opensea.io/collection/pack-bundle-942787183',sample:'AWgCQnVkMofm9HFZttXCK13r7wJWDkiDb7Tfy8GN5Ps9'},
+ {id:'pack',name:'Pack',key:'29R7LZ83naymUzHZGu7Z3vRdF5bVLAMx9eDBTRBHE99S',me:'pack',os:'https://opensea.io/collection/pack-343383060',sample:'7BcLm5GCd2KbzMVUwQ7FzTnNUqHwruhLk8HA2CadBXao'},
+ {id:'premium',name:'Premium Pack',key:'BgU7uzoCmdZajpuMHP1Qi6vZ16YTN5qf9z9wcV9SMJQX',me:'premium_pack',os:'https://opensea.io/collection/premium-pack-307275323',sample:'Hwk5hNsr1xRhM8ATS85GL4vkbhCxsCFFENj5Np39WNXs'},
+ {id:'cards',name:'Everdraw Cards (serialized)',key:'pMfBJosWNHNu41vYjEvwcY3UoY8RennRYXC4MBDtN2E',me:'everdraw_cards',os:'https://magiceden.io/marketplace/everdraw_cards',sample:'3TRo19PQfKqwGGHN8ayWbc6Q3xGScPSeLgrUErHBYfHn'},
+];
+// Game programs (Anchor). Discriminators verified against live txs.
+const QUEST_PROGRAM='GtsS1APAxL2bEfQQeQ7pg1WCKu9Xjdd8cvV7sgJjw1rc';
+const INV_PROGRAM='EaWSGGSZcScR4H8UQaY6EThML5MZNZD4gjC7rWiskZzj';
+const GAME_ACCOUNTS=[
+ ['Quest program',QUEST_PROGRAM],['Inventory program (CPI from quest)',INV_PROGRAM],
+ ['Global config (in every quest ix)','GnGySc9afBjbTUtdyJnPWaEDjpowm7tU9Dk9DtrnsWcS'],
+ ['Game authority / PFP creator','GU74DbFiNd2QZM2W3BYEhq6fGrFXqCubBxHXu15aMAqU'],
+ ['Resolver (signs resolve_quest)','67jPo1qQFCKFhbAAeQ1K9vd7Pboz5nwNbdz2XUd6ShHu'],
+ ['Lighthouse (wallet guard, not Everdraw)','L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95'],
+];
+const DISC={f161b4f540169465:'start_quest',f4b276818122063a:'resolve_quest','9ec05ea4f575ac1f':'settle_quest','465caa26932ba5b0':'prepare'};
+const INV_DISC={b16931d70376711f:'lock_items','0cd82c296aea68a0':'return_items','07d855ee364ff591':'grant'};
+const KEYMAP=Object.fromEntries(COLS.map(c=>[c.key,c]));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short=a=>a?a.slice(0,4)+'…'+a.slice(-4):'';
+const fmt=n=>Number(n||0).toLocaleString();
+
+// storage (safe)
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+$('rpc').value=store.get('ed_rpc')||'';$('wallet').value=store.get('ed_wallet')||'';
+$('saveRpc').onclick=()=>{store.set('ed_rpc',$('rpc').value.trim());$('saveRpc').textContent='Saved';setTimeout(()=>$('saveRpc').textContent='Save',1200)};
+
+// tabs
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+});
+
+// RPC
+async function das(method,params){
+  const url=$('rpc').value.trim();
+  if(!url) throw new Error('Set a DAS RPC URL (e.g. Helius) in the header first');
+  const r=await throttled(()=>fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:'ed',method,params})}));
+  if(!r.ok) throw new Error('RPC HTTP '+r.status);
+  const j=await r.json(); if(j.error) throw new Error(j.error.message||JSON.stringify(j.error));
+  return j.result;
+}
+async function pageAll(method,params,onPage){
+  let page=1,all=[];
+  while(true){
+    const res=await das(method,{...params,page,limit:1000});
+    const items=res.items||[]; all=all.concat(items); onPage&&onPage(all.length);
+    if(items.length<1000) break; page++;
+  }
+  return all;
+}
+
+// asset helpers
+function colOf(a){
+  for(const g of a.grouping||[]) if(g.group_key==='collection'&&KEYMAP[g.group_value]) return KEYMAP[g.group_value];
+  for(const au of a.authorities||[]) if(KEYMAP[au.address]) return KEYMAP[au.address];
+  return null;
+}
+function attrs(a){
+  const out={};
+  (a.content?.metadata?.attributes||[]).forEach(x=>{if(x&&x.trait_type!=null) out[x.trait_type]=x.value});
+  const pl=a.plugins?.attributes?.data?.attribute_list||[];
+  pl.forEach(x=>{if(x&&x.key!=null) out[x.key]=x.value});
+  return out;
+}
+const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isNaN(n)?0:n};
+function rewards(at){
+  const claimed=String(at['Genesis Claim Status']||'').toLowerCase()==='claimed';
+  const t=at['Genesis Tickets Remaining']!=null?num(at['Genesis Tickets Remaining']):(claimed?0:num(at['Genesis Tickets']));
+  const m=at['Materials Remaining']!=null?num(at['Materials Remaining']):(claimed?0:num(at['Materials']));
+  const c=claimed?0:num(at['Genesis Credits']);
+  return {claimed,tickets:t,materials:m,credits:c,packs:num(at['Packs']),cards:num(at['Cards'])};
+}
+const img=a=>a.content?.links?.image||a.content?.files?.[0]?.uri||'';
+const nm=a=>a.content?.metadata?.name||short(a.id);
+
+// PORTFOLIO
+$('loadWallet').onclick=async()=>{
+  const w=$('wallet').value.trim(); if(!w) return; store.set('ed_wallet',w);
+  const btn=$('loadWallet'); btn.disabled=true; $('pStatus').className='status'; $('pStatus').textContent='Fetching assets…';
+  $('pSummary').innerHTML='';$('pAssets').innerHTML='';
+  try{
+    const all=await pageAll('getAssetsByOwner',{ownerAddress:w,displayOptions:{showUnverifiedCollections:true}},n=>$('pStatus').textContent=`Fetched ${n} assets…`);
+    const mine=all.map(a=>({a,c:colOf(a)})).filter(x=>x.c&&!x.a.burnt);
+    const by={};COLS.forEach(c=>by[c.id]={c,n:0});
+    let T={tickets:0,materials:0,credits:0,packs:0,cards:0,unclaimed:0};
+    mine.forEach(({a,c})=>{by[c.id].n++;const r=rewards(attrs(a));
+      if(['origin','bundle','pack','premium'].includes(c.id)){T.packs+=r.packs;T.cards+=r.cards}
+      T.tickets+=r.tickets;T.materials+=r.materials;T.credits+=r.credits;if(!r.claimed&&(r.tickets||r.materials))T.unclaimed++});
+    const holderUnits=by.grimoire.n+by.pfp.n;
+    $('pSummary').innerHTML=
+      COLS.map(c=>`<div class="card"><h3>${c.name}</h3><div class="big">${by[c.id].n}</div></div>`).join('')+
+      `<div class="card"><h3>Unclaimed Genesis tickets</h3><div class="big">${fmt(T.tickets)}</div></div>
+       <div class="card"><h3>Unclaimed materials</h3><div class="big">${fmt(T.materials)}</div></div>
+       <div class="card"><h3>Genesis credits (boxes)</h3><div class="big">${fmt(T.credits)}</div></div>
+       <div class="card"><h3>Unopened packs / cards</h3><div class="big">${fmt(T.packs)} / ${fmt(T.cards)}</div></div>
+       <div class="card"><h3>Holder units (Grimoire+PFP)</h3><div class="big">${holderUnits}</div><span class="mut">= weekly premium pack eligibility</span></div>`;
+    $('pAssets').innerHTML=mine.map(({a,c})=>{const at=attrs(a),r=rewards(at);
+      return `<div class="card nft"><img loading="lazy" src="${esc(img(a))}" alt=""><div class="n">${esc(nm(a))}</div>
+      <div><span class="tag">${esc(c.name)}</span>${at['Variant']?`<span class="tag">${esc(at['Variant'])}</span>`:''}${at['Family']?`<span class="tag">${esc(at['Family'])}</span>`:''}
+      ${at['Genesis Claim Status']?`<span class="tag ${r.claimed?'bad':'ok'}">${esc(at['Genesis Claim Status'])}</span>`:''}</div>
+      ${(r.tickets||r.materials)?`<div class="mut">🎟 ${fmt(r.tickets)} · ⚒ ${fmt(r.materials)}</div>`:''}
+      <a class="mono" href="https://solscan.io/token/${esc(a.id)}" target="_blank" rel="noopener">${short(a.id)}</a></div>`}).join('')||'<p class="mut">No Everdraw assets in this wallet.</p>';
+    $('pStatus').textContent=`${mine.length} Everdraw assets out of ${all.length} total.`;
+  }catch(e){$('pStatus').className='status err';$('pStatus').textContent=e.message}
+  btn.disabled=false;
+};
+
+// SCANNER
+$('scanCol').innerHTML=COLS.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+let lastScan=null;
+$('scanBtn').onclick=async()=>{
+  const c=COLS.find(x=>x.id===$('scanCol').value);const btn=$('scanBtn');btn.disabled=true;$('scanCsv').disabled=true;
+  $('sStatus').className='status';$('sStatus').textContent='Scanning…';$('sSummary').innerHTML='';$('sHolders').innerHTML='';$('sTraits').innerHTML='';
+  try{
+    const all=await pageAll('getAssetsByGroup',{groupKey:'collection',groupValue:c.key},n=>$('sStatus').textContent=`Fetched ${n} items…`);
+    const live=all.filter(a=>!a.burnt);
+    const holders={};let claimed=0,unclaimed=0,tix=0,mats=0;const traits={};
+    live.forEach(a=>{const o=a.ownership?.owner||'?';holders[o]=(holders[o]||0)+1;const at=attrs(a),r=rewards(at);
+      if(at['Genesis Claim Status']!=null) r.claimed?claimed++:unclaimed++;tix+=r.tickets;mats+=r.materials;
+      for(const[k,v] of Object.entries(at)){if(/mint_index|sku/i.test(k))continue;traits[k]=traits[k]||{};traits[k][v]=(traits[k][v]||0)+1}});
+    const hs=Object.entries(holders).sort((a,b)=>b[1]-a[1]);
+    const top10=hs.slice(0,10).reduce((s,x)=>s+x[1],0);
+    $('sSummary').innerHTML=`
+      <div class="card"><h3>Live supply</h3><div class="big">${fmt(live.length)}</div><span class="mut">${all.length-live.length} burnt seen</span></div>
+      <div class="card"><h3>Unique holders</h3><div class="big">${fmt(hs.length)}</div></div>
+      <div class="card"><h3>Top 10 hold</h3><div class="big">${live.length?(top10/live.length*100).toFixed(1):0}%</div></div>
+      <div class="card"><h3>Claimed / Unclaimed</h3><div class="big">${claimed} / ${unclaimed}</div></div>
+      <div class="card"><h3>Unclaimed tickets</h3><div class="big">${fmt(tix)}</div></div>
+      <div class="card"><h3>Unclaimed materials</h3><div class="big">${fmt(mats)}</div></div>`;
+    $('sHolders').innerHTML='<tr><th>#</th><th>Wallet</th><th>Count</th><th>%</th></tr>'+hs.slice(0,50).map(([w,n],i)=>
+      `<tr><td>${i+1}</td><td class="mono"><a href="#" data-w="${esc(w)}">${esc(w)}</a></td><td>${n}</td><td>${(n/live.length*100).toFixed(2)}</td></tr>`).join('');
+    $('sHolders').querySelectorAll('a[data-w]').forEach(x=>x.onclick=e=>{e.preventDefault();$('wallet').value=x.dataset.w;document.querySelector('[data-t=portfolio]').click();$('loadWallet').click()});
+    $('sTraits').innerHTML='<tr><th>Trait</th><th>Value</th><th>Count</th><th>%</th></tr>'+Object.entries(traits).flatMap(([k,vs])=>
+      Object.entries(vs).sort((a,b)=>b[1]-a[1]).slice(0,25).map(([v,n])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td><td>${n}</td><td>${(n/live.length*100).toFixed(1)}</td></tr>`)).join('');
+    lastScan={c,hs};$('scanCsv').disabled=false;
+    $('sStatus').textContent=`Done · ${c.name}`;
+  }catch(e){$('sStatus').className='status err';$('sStatus').textContent=e.message}
+  btn.disabled=false;
+};
+$('scanCsv').onclick=()=>{if(!lastScan)return;const csv='wallet,count\n'+lastScan.hs.map(x=>x.join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`everdraw-${lastScan.c.id}-holders.csv`;a.click()};
+
+// ---------- ON-CHAIN QUEST DECODER ----------
+const B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58dec(s){let n=0n;for(const c of s){const i=B58.indexOf(c);if(i<0)throw 0;n=n*58n+BigInt(i)}
+  const out=[];while(n>0n){out.unshift(Number(n&255n));n>>=8n}for(const c of s){if(c==='1')out.unshift(0);else break}return new Uint8Array(out)}
+function b58enc(b){let n=0n;for(const x of b)n=(n<<8n)+BigInt(x);let s='';while(n>0n){s=B58[Number(n%58n)]+s;n/=58n}for(const x of b){if(x===0)s='1'+s;else break}return s}
+const hex=(b,a=0,e=b.length)=>Array.from(b.slice(a,e)).map(x=>x.toString(16).padStart(2,'0')).join('');
+const u16=(b,o)=>b[o]|b[o+1]<<8, u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
+const ascii=(b,a,e)=>String.fromCharCode(...b.slice(a,e));
+
+function decodeQuestIx(dataB58,accounts){
+  let b;try{b=b58dec(dataB58)}catch{return null}
+  const name=DISC[hex(b,0,8)];if(!name)return{name:'unknown:'+hex(b,0,8)};
+  if(name==='start_quest'){ // disc | operation_id[32 ascii] | quest_id u32 | vec<(hero u32, equip u32)> | rules_hash[32] | u64
+    let o=8;const op=ascii(b,o,o+32);o+=32;const quest=u32(b,o);o+=4;const n=u32(b,o);o+=4;const party=[];
+    for(let i=0;i<n&&o+8<=b.length;i++){party.push({hero:u32(b,o),equip:u32(b,o+4)});o+=8}
+    const rules=hex(b,o,o+32);
+    return{name,op,quest,party,rules,player:accounts[1],run:accounts[6]};
+  }
+  if(name==='resolve_quest'){const draws=[];for(let i=0;i<5;i++)draws.push(u16(b,8+i*2));return{name,draws,run:accounts[2],resolver:accounts[0]}}
+  if(name==='settle_quest') return{name,player:accounts[0],run:accounts[4]};
+  return{name};
+}
+function decodeInvIx(dataB58){
+  let b;try{b=b58dec(dataB58)}catch{return null}
+  const name=INV_DISC[hex(b,0,8)];if(!name)return null;
+  if(name==='lock_items'){const n=u32(b,8),items=[];let o=12;for(let i=0;i<n;i++){items.push({slot:u32(b,o),amt:u16(b,o+4)});o+=6}return{name,items}}
+  if(name==='return_items'){const player=b58enc(b.slice(8,40));const n=u32(b,40),items=[];let o=44;for(let i=0;i<n&&o+6<=b.length;i++){items.push({slot:u32(b,o),amt:u16(b,o+4)});o+=6}return{name,player,items}}
+  if(name==='grant'){const player=b58enc(b.slice(8,40));const vals=[];for(let o=40;o+4<=b.length;o+=4)vals.push(u32(b,o));return{name,player,vals}}
+}
+// ---- rate-limited HTTP with 429 backoff ----
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const RATE={rps:4,last:0}; // stay well under Helius free tier (10 rps)
+async function throttled(fn){
+  const gap=1000/RATE.rps,wait=RATE.last+gap-Date.now();if(wait>0)await sleep(wait);RATE.last=Date.now();
+  for(let tries=0;;tries++){
+    const r=await fn();
+    if(r.status!==429)return r;
+    if(tries>=6)throw new Error('Rate limited (429) — wait a minute or lower the tx count');
+    const ra=parseFloat(r.headers.get('retry-after'));const back=ra?ra*1000:Math.min(15000,1000*2**tries)+Math.random()*300;
+    setRateMsg(`Rate limited — retrying in ${(back/1000).toFixed(1)}s…`);await sleep(back);RATE.last=Date.now();
+  }
+}
+let rateMsgEl=null;const setRateMsg=m=>{if(rateMsgEl){rateMsgEl.className='status';rateMsgEl.textContent=m}};
+async function rpc1(method,params){
+  const url=$('rpc').value.trim();if(!url)throw new Error('Set an RPC URL in the header first');
+  const r=await throttled(()=>fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}));
+  if(!r.ok)throw new Error('RPC HTTP '+r.status);const j=await r.json();if(j.error)throw new Error(j.error.message);return j.result;
+}
+// ---- tx cache (session memory) ----
+const TXCACHE=new Map();
+// ---- Helius Enhanced Transactions API: 100 txs per request ----
+function heliusKey(){try{const u=new URL($('rpc').value.trim());return /helius/.test(u.hostname)?u.searchParams.get('api-key'):null}catch{return null}}
+function fromHelius(t){ // convert enhanced tx -> shape used by buildRuns
+  const ixs=(t.instructions||[]).map(i=>({programId:i.programId,accounts:i.accounts||[],data:i.data||''}));
+  const inner=(t.instructions||[]).flatMap(i=>(i.innerInstructions||[]).map(x=>({programId:x.programId,accounts:x.accounts||[],data:x.data||''})));
+  return{blockTime:t.timestamp,transaction:{message:{instructions:ixs}},meta:{innerInstructions:[{index:0,instructions:inner}]}};
+}
+async function heliusAddrTxs(addr,limit,key,onProg,cutoff=0){
+  const out=[];let before='';
+  while(out.length<limit){
+    const url=`https://api.helius.xyz/v0/addresses/${addr}/transactions?api-key=${encodeURIComponent(key)}&limit=100${before?'&before='+before:''}`;
+    const r=await throttled(()=>fetch(url));if(!r.ok)throw new Error('Helius API HTTP '+r.status);
+    const arr=await r.json();if(!Array.isArray(arr)||!arr.length)break;
+    let past=false;
+    for(const t of arr){if(cutoff&&t.timestamp<cutoff){past=true;continue}if(t.transactionError)continue;const tx=fromHelius(t);TXCACHE.set(t.signature,tx);out.push({sig:t.signature,tx})}
+    before=arr[arr.length-1].signature;onProg&&onProg(out.length,limit,arr[arr.length-1].timestamp);
+    if(arr.length<100||past)break;
+  }
+  return out.slice(0,limit);
+}
+// ---- standard RPC fallback (any provider), sequential + cached ----
+async function rpcAddrTxs(addr,limit,onProg,cutoff=0){
+  let sigs=[],before;
+  while(sigs.length<limit){
+    const res=await rpc1('getSignaturesForAddress',[addr,{limit:Math.min(1000,limit-sigs.length),...(before?{before}:{})}]);
+    if(!res||!res.length)break;sigs=sigs.concat(res);before=res[res.length-1].signature;
+    if(res.length<1000||(cutoff&&res[res.length-1].blockTime<cutoff))break;
+  }
+  sigs=sigs.filter(s=>!s.err&&!(cutoff&&s.blockTime<cutoff));const out=[];
+  for(let i=0;i<sigs.length;i++){
+    const s=sigs[i].signature;let tx=TXCACHE.get(s);
+    if(!tx){tx=await rpc1('getTransaction',[s,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}]);if(tx)TXCACHE.set(s,tx)}
+    if(tx)out.push({sig:s,tx});onProg&&onProg(i+1,sigs.length);
+  }
+  return out;
+}
+async function addrTxs(addr,limit,onProg,cutoff=0){
+  const key=heliusKey();
+  if(key){try{return await heliusAddrTxs(addr,limit,key,onProg,cutoff)}catch(e){if(/429|Rate/.test(e.message))throw e;console.warn('Helius API failed, falling back to RPC',e)}}
+  return rpcAddrTxs(addr,limit,onProg,cutoff);
+}
+// incremental cache of quest-program txs: newest fetched first; reuse what we already have
+const PROG_TXS=new Map(); // sig -> {sig,tx}
+async function programTxsSince(cutoff,onProg,cap=30000){
+  const key=heliusKey();
+  if(!key) return addrTxs(QUEST_PROGRAM,Math.min(cap,500),onProg,cutoff); // non-Helius: keep it small
+  const newest=[...PROG_TXS.values()].reduce((m,x)=>Math.max(m,x.tx.blockTime||0),0);
+  const oldest=[...PROG_TXS.values()].reduce((m,x)=>Math.min(m,x.tx.blockTime||Infinity),Infinity);
+  // fetch new txs down to what we already have (or to cutoff)
+  const stopAt=PROG_TXS.size?Math.max(cutoff,newest-60):cutoff;
+  (await heliusAddrTxs(QUEST_PROGRAM,cap,key,onProg,stopAt)).forEach(x=>PROG_TXS.set(x.sig,x));
+  // extend further back if cache doesn't reach cutoff yet
+  if(PROG_TXS.size&&oldest>cutoff&&oldest!==Infinity){
+    let before=[...PROG_TXS.values()].sort((a,b)=>a.tx.blockTime-b.tx.blockTime)[0].sig;
+    while(true){
+      const url=`https://api.helius.xyz/v0/addresses/${QUEST_PROGRAM}/transactions?api-key=${encodeURIComponent(key)}&limit=100&before=${before}`;
+      const r=await throttled(()=>fetch(url));if(!r.ok)throw new Error('Helius API HTTP '+r.status);
+      const arr=await r.json();if(!Array.isArray(arr)||!arr.length)break;
+      let past=false;
+      for(const t of arr){if(t.timestamp<cutoff){past=true;continue}if(!t.transactionError)PROG_TXS.set(t.signature,{sig:t.signature,tx:fromHelius(t)})}
+      before=arr[arr.length-1].signature;onProg&&onProg(PROG_TXS.size,cap,arr[arr.length-1].timestamp);
+      if(arr.length<100||past||PROG_TXS.size>=cap)break;
+    }
+  }
+  return [...PROG_TXS.values()].filter(x=>x.tx.blockTime>=cutoff);
+}
+// Build quest runs from decoded txs
+function buildRuns(txs,runs={}){
+  for(const {sig,tx} of txs){
+    const t=tx.blockTime,ixs=tx.transaction.message.instructions||[],inner=tx.meta?.innerInstructions||[];
+    const invIxs=inner.flatMap(g=>g.instructions).filter(x=>x.programId===INV_PROGRAM).map(x=>decodeInvIx(x.data)).filter(Boolean);
+    for(const ix of ixs){
+      if(ix.programId!==QUEST_PROGRAM||!ix.data)continue;
+      const d=decodeQuestIx(ix.data,ix.accounts||[]);if(!d||!d.run)continue;
+      const r=runs[d.run]=runs[d.run]||{run:d.run};
+      if(d.name==='start_quest'){Object.assign(r,{player:d.player,quest:d.quest,party:d.party,op:d.op,rules:d.rules,started:t,startSig:sig})}
+      if(d.name==='resolve_quest'){Object.assign(r,{draws:d.draws,resolved:t,resolveSig:sig})}
+      if(d.name==='settle_quest'){
+        r.player=r.player||d.player;r.settled=t;r.settleSig=sig;
+        const ret=invIxs.find(x=>x.name==='return_items');r.returned=ret?ret.items:[];
+        const gr=invIxs.filter(x=>x.name==='grant');r.grants=gr.map(g=>g.vals);
+      }
+    }
+  }
+  // derive survivors where possible
+  for(const r of Object.values(runs)){
+    if(r.party&&r.returned){
+      // ids are card TYPES (copies allowed) -> count returned amounts per slot
+      const left={};r.returned.forEach(x=>left[x.slot]=(left[x.slot]||0)+x.amt);
+      r.survivors=r.party.map(p=>{const s=p.hero-1;if(left[s]>0){left[s]--;return true}return false});
+      r.party.forEach(p=>{if(p.equip){const s=p.equip-1;if(left[s]>0)left[s]--}}); // surviving gear
+      const partySlots=new Set(r.party.flatMap(p=>[p.hero-1,p.equip-1]));
+      r.loot=Object.entries(left).filter(([s,a])=>a>0&&!partySlots.has(+s)).map(([s,a])=>({slot:+s,amt:a}));
+    }
+    r.status=r.settled?'settled':r.resolved?'resolved':r.started?'running':'partial';
+  }
+  return runs;
+}
+const ago=t=>{if(!t)return'–';const s=Math.floor(Date.now()/1000-t);return s<60?s+'s':s<3600?Math.floor(s/60)+'m':s<86400?Math.floor(s/3600)+'h':Math.floor(s/86400)+'d'};
+const sx=s=>s?`<a class="mono" href="https://solscan.io/tx/${s}" target="_blank" rel="noopener">${s.slice(0,6)}</a>`:'';
+function cardTip(id){const c=typeof card==='function'?card(id):null;return c?`${c.name} · ${c.rarity} ${c.kind}${c.skill?` · ${c.skill}/${c.trait}`:''} (#${id})`:'#'+id}
+function partyCell(r){
+  if(!r.party)return'–';
+  return `<div class="party">${r.party.map((p,i)=>{const s=r.survivors?r.survivors[i]:null;const c=typeof card==='function'?card(p.hero):null;
+    return `<div class="cc${s===false?' dead':''}" title="${esc(cardTip(p.hero))}${p.equip?'\n⚔ '+esc(cardTip(p.equip)):''}">
+      <img class="h r-${c?.rarity||''}" loading="lazy" src="${CARD_IMG(p.hero)}" alt="H${p.hero}" onerror="this.style.opacity=.3">
+      ${p.equip?`<img class="e" loading="lazy" src="${CARD_IMG(p.equip)}" alt="E${p.equip}" onerror="this.style.display='none'">`:''}
+      ${s===null?'':`<span class="x">${s?'🟢':'💀'}</span>`}</div>`}).join('')}
+    <a href="#" class="mut" data-calc="${esc(r.run)}" title="Open in Quest Odds">🧮</a></div>`;
+}
+function questCell(r){
+  if(r.quest==null)return'–';const c=typeof card==='function'?card(r.quest):null;
+  return `<div class="qc" title="${esc(cardTip(r.quest))}"><img class="r-${c?.rarity||''}" loading="lazy" src="${CARD_IMG(r.quest)}" alt="" onerror="this.style.display='none'"><div>${c?esc(c.name):'#'+r.quest}<div class="meta">${c?`${c.rarity} · ${esc(c.skill)}/${esc(c.trait)}`:''}</div></div></div>`;
+}
+function runRow(r,showPlayer=true){
+  const surv=r.survivors?`${r.survivors.filter(Boolean).length}/${r.survivors.length}`:(r.party?'⏳':'');
+  const ok=r.survivors?(r.survivors.some(Boolean)?'<span class="tag ok">WIN</span>':'<span class="tag bad">LOSS</span>'):`<span class="tag">${r.status}</span>`;
+  return `<tr>${showPlayer?`<td class="mono">${r.player?`<a href="#" data-w="${esc(r.player)}">${short(r.player)}</a>`:'–'}</td>`:''}
+   <td>${questCell(r)}</td><td>${partyCell(r)}</td>
+   <td>${surv}</td><td>${ok}</td><td class="mono">${r.draws?r.draws.join(','):'–'}</td>
+   <td>${r.loot&&r.loot.length?r.loot.map(x=>{const c=typeof card==='function'?card(x.slot+1):null;return `<span title="${esc(cardTip(x.slot+1))}">${c?esc(c.name):'#'+(x.slot+1)}×${x.amt}</span>`}).join(' '):'–'}</td>
+   <td>${ago(r.settled||r.resolved||r.started)}</td><td>${sx(r.startSig)} ${sx(r.resolveSig)} ${sx(r.settleSig)}</td></tr>`;
+}
+const RUN_HEAD=(p=true)=>`<tr>${p?'<th>Player</th>':''}<th>Quest</th><th>Party (hero + equipment)</th><th>Survived</th><th>Result</th><th>Draws</th><th>Loot</th><th>Age</th><th>Txs (start/resolve/settle)</th></tr>`;
+function hookWalletLinks(el){el.querySelectorAll('a[data-w]').forEach(x=>x.onclick=e=>{e.preventDefault();$('wqWallet').value=x.dataset.w;document.querySelector('[data-t=wquests]').click();$('wqBtn').click()});
+  el.querySelectorAll('a[data-calc]').forEach(x=>x.onclick=e=>{e.preventDefault();partyToCalc(x.dataset.calc)})}
+function runStats(list){
+  const s=list.filter(r=>r.survivors);const wins=s.filter(r=>r.survivors.some(Boolean)).length;
+  const heroes=s.reduce((a,r)=>a+r.party.length,0),lost=s.reduce((a,r)=>a+r.survivors.filter(x=>!x).length,0);
+  return{total:list.length,settled:s.length,wins,losses:s.length-wins,heroes,lost,running:list.filter(r=>r.status!=='settled').length};
+}
+
+// QUEST FEED
+let feedTimer=null;
+const RUNS={};          // persistent run map (merged across loads)
+const FILLED=new Set(); // runs whose history we already looked up
+async function fillPartial(list,statusEl,max=40){
+  const need=list.filter(r=>!r.party&&(r.resolved||r.settled)&&!FILLED.has(r.run)).slice(0,max);
+  for(let i=0;i<need.length;i++){
+    statusEl.textContent=`Filling partial runs ${i+1}/${need.length}…`;FILLED.add(need[i].run);
+    try{buildRuns(await addrTxs(need[i].run,10),RUNS)}catch(e){if(/429|Rate/.test(e.message))throw e}
+  }
+  return need.length;
+}
+const runTime=r=>r.settled||r.resolved||r.started||0;
+function filterRuns(list,f,player){
+  if(player)list=list.filter(r=>r.player===player);
+  if(f==='complete')return list.filter(r=>r.party&&(r.draws||r.settled));
+  if(f==='running')return list.filter(r=>r.status==='running');
+  if(f==='resolved')return list.filter(r=>r.status==='resolved');
+  if(f==='settled')return list.filter(r=>r.status==='settled');
+  if(f==='loss')return list.filter(r=>r.survivors&&!r.survivors.some(Boolean));
+  return list;
+}
+function renderFeed(cutoff){
+  const all=Object.values(RUNS).filter(r=>runTime(r)>=cutoff).sort((a,b)=>runTime(b)-runTime(a));
+  const list=filterRuns(all,$('feedFilter').value,$('feedPlayer').value.trim());
+  const st=runStats(all);const players=new Set(all.map(r=>r.player).filter(Boolean));
+  const partial=all.filter(r=>!r.party).length;
+  $('fSummary').innerHTML=`
+   <div class="card"><h3>Quest runs</h3><div class="big">${st.total}</div><span class="mut">${partial} still partial</span></div>
+   <div class="card"><h3>Active players</h3><div class="big">${players.size}</div></div>
+   <div class="card"><h3>Settled W / L</h3><div class="big">${st.wins} / ${st.losses}</div><span class="mut">${st.settled?(st.wins/st.settled*100).toFixed(0):0}% win</span></div>
+   <div class="card"><h3>Hero death rate</h3><div class="big">${st.heroes?(st.lost/st.heroes*100).toFixed(1):0}%</div><span class="mut">${st.lost}/${st.heroes} heroes</span></div>
+   <div class="card"><h3>Running / resolved</h3><div class="big">${all.filter(r=>r.status==='running').length} / ${all.filter(r=>r.status==='resolved').length}</div></div>`;
+  $('fTable').innerHTML=RUN_HEAD()+(list.slice(0,400).map(r=>runRow(r)).join('')||'<tr><td colspan="9" class="mut">No runs match this filter.</td></tr>');
+  hookWalletLinks($('fTable'));
+  return list.length;
+}
+let lastCutoff=0;
+async function loadFeed(){
+  const btn=$('feedBtn');if(btn.disabled)return;btn.disabled=true;$('fStatus').className='status';rateMsgEl=$('fStatus');
+  try{
+    const cutoff=Math.floor(Date.now()/1000)-(+$('feedWin').value);lastCutoff=cutoff;
+    if(!Object.keys(CATALOG).length)loadCatalog(); // background: names/rarity for images
+    const txs=await programTxsSince(cutoff,(a,b,t)=>$('fStatus').textContent=`Loading txs ${a}${t?` · back to ${new Date(t*1000).toLocaleTimeString()}`:''}…`);
+    buildRuns(txs,RUNS);renderFeed(cutoff);
+    let filled=0;
+    if($('feedFill').checked){filled=await fillPartial(Object.values(RUNS).filter(r=>runTime(r)>=cutoff),$('fStatus'));buildRuns([],RUNS)}
+    const shown=renderFeed(cutoff);
+    $('fStatus').textContent=`${txs.length} txs in window · ${shown} runs shown${filled?` · filled ${filled} partial`:''} · updated ${new Date().toLocaleTimeString()}`;
+  }catch(e){$('fStatus').className='status err';$('fStatus').textContent=e.message}
+  btn.disabled=false;
+}
+$('feedFilter').onchange=$('feedPlayer').oninput=()=>{if(lastCutoff)renderFeed(lastCutoff)};
+$('feedBtn').onclick=loadFeed;
+$('feedAuto').onchange=()=>{clearInterval(feedTimer);if($('feedAuto').checked){loadFeed();feedTimer=setInterval(loadFeed,60000)}};
+
+// WALLET QUESTS (on-chain)
+$('wqWallet').value=store.get('ed_wallet')||'';
+$('wqBtn').onclick=async()=>{
+  const w=$('wqWallet').value.trim();if(!w)return;store.set('ed_wallet',w);
+  const btn=$('wqBtn');btn.disabled=true;$('wqStatus').className='status';rateMsgEl=$('wqStatus');$('wqSummary').innerHTML='';$('wqTable').innerHTML='';
+  try{
+    const txs=await addrTxs(w,+$('wqN').value,(a,b)=>$('wqStatus').textContent=`Scanning txs ${a}/${b}…`);
+    const runs=buildRuns(txs);
+    // resolve txs don't include the wallet: fetch draws per run (optional, costs 1 request per run)
+    const need=$('wqDraws').checked?Object.values(runs).filter(r=>!r.draws&&r.run&&r.player===w):[];
+    for(let i=0;i<need.length;i++){
+      $('wqStatus').textContent=`Fetching draws ${i+1}/${need.length}…`;
+      buildRuns(await addrTxs(need[i].run,10),runs);
+    }
+    const list=Object.values(runs).filter(r=>r.player===w).sort((a,b)=>(b.started||b.settled||0)-(a.started||a.settled||0));
+    const st=runStats(list);
+    $('wqSummary').innerHTML=`
+     <div class="card"><h3>Quests found</h3><div class="big">${st.total}</div></div>
+     <div class="card"><h3>Wins / Losses</h3><div class="big">${st.wins} / ${st.losses}</div><span class="mut">${st.settled?(st.wins/st.settled*100).toFixed(0):0}% win rate</span></div>
+     <div class="card"><h3>Heroes lost</h3><div class="big">${st.lost}</div><span class="mut">of ${st.heroes} sent</span></div>
+     <div class="card"><h3>Open runs</h3><div class="big">${st.running}</div></div>
+     <div class="card" id="wqOfficial"><h3>Official score (week)</h3><div class="big">…</div></div>`;
+    officialTickets(w).then(d=>{const el=$('wqOfficial');if(!el)return;const c=d?.current;
+      el.innerHTML=c?`<h3>Official score (week ${c.week})</h3><div class="big">${fmt(c.score)}</div><span class="mut">rank ${c.rank??'–'} of ${c.entrants} · raffle ${(c.raffle_chance*100).toFixed(2)}%</span>`:'<h3>Official score</h3><div class="big">–</div>'});
+    $('wqTable').innerHTML=RUN_HEAD(false)+list.map(r=>runRow(r,false)).join('')||'<tr><td>No quest txs in this range.</td></tr>';
+    $('wqStatus').textContent=`${txs.length} wallet txs scanned · ${list.length} quests`;
+  }catch(e){$('wqStatus').className='status err';$('wqStatus').textContent=e.message}
+  btn.disabled=false;
+};
+const COMMUNITY='https://www.everdraw-assistant.xyz/api';
+$('wqCom').onclick=async()=>{
+  const w=$('wqWallet').value.trim();if(!w)return;$('wqStatus').className='status';$('wqStatus').textContent='Loading community stats…';
+  try{
+    const r=await fetch(`${COMMUNITY}/quest-stats?wallet=${encodeURIComponent(w)}`);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const s=j.stats||{};
+    $('wqSummary').innerHTML=`
+     <div class="card"><h3>Quests (week)</h3><div class="big">${s.quests??'–'}</div><span class="mut">${s.running??0} running</span></div>
+     <div class="card"><h3>Win rate</h3><div class="big">${s.winRate!=null?(s.winRate*100).toFixed(1)+'%':'–'}</div><span class="mut">${s.wins}W / ${s.losses}L</span></div>
+     <div class="card"><h3>Tickets</h3><div class="big">${fmt(s.tickets)}</div></div>
+     <div class="card"><h3>Altar points</h3><div class="big">${fmt(s.altarPoints)}</div></div>
+     <div class="card"><h3>Packs won</h3><div class="big">${fmt(s.packs)}</div></div>
+     <div class="card"><h3>Heroes lost</h3><div class="big">${fmt(s.heroesLost)}</div></div>
+     <div class="card"><h3>By rarity C/R/E/L</h3><div class="big">${(s.byRarity||[]).join(' / ')}</div></div>`;
+    const R=['C','R','E','L'];
+    $('wqTable').innerHTML='<tr><th>Quest</th><th>Rarity</th><th>Party (bps)</th><th>Survivors</th><th>Result</th><th>Tickets</th><th>Materials</th><th>Pack</th><th>Status</th><th>Run</th></tr>'+(j.recent||[]).map(q=>{
+      const sv=(q.party||[]).map((p,i)=>(q.survivor_mask>>i)&1?'🟢':'💀').join('');
+      return `<tr><td>${q.quest_id}</td><td>${R[q.rarity]??q.rarity}</td><td>${(q.party||[]).map(p=>`H${p.hero_id} ${(p.survival_bps/100).toFixed(0)}%`).join(' · ')}</td><td>${sv}</td>
+      <td>${q.success?'<span class="tag ok">WIN</span>':'<span class="tag bad">LOSS</span>'}</td><td>${fmt(q.tickets_granted??q.tickets)}</td><td>${q.material_amount??''}</td><td>${q.pack_won?'✓':''}</td><td>${esc(q.status)}</td>
+      <td class="mono"><a href="https://solscan.io/account/${esc(q.run)}" target="_blank" rel="noopener">${short(q.run)}</a></td></tr>`}).join('');
+    $('wqStatus').textContent='Community indexer data (everdraw-assistant.xyz) · survival rule: hero i survives if draws[i+1] < survival_bps[i]';
+  }catch(e){$('wqStatus').className='status err';$('wqStatus').textContent='Community API blocked or down ('+e.message+'). Use "Load on-chain".'}
+};
+
+// LEADERBOARD (on-chain)
+function weeklyReset(){ // last Wednesday 18:00 UTC
+  const n=new Date(),d=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),18));
+  while(d.getUTCDay()!==3||d>n)d.setUTCDate(d.getUTCDate()-1);return Math.floor(d/1000);
+}
+let LB_ROWS=[];
+function renderBoard(){
+  const s=$('lbSort').value;const rows=[...LB_ROWS];
+  const wr=x=>x.settled?x.wins/x.settled:0;
+  if(s==='wins')rows.sort((a,b)=>b.wins-a.wins||b.quests-a.quests);
+  if(s==='quests')rows.sort((a,b)=>b.quests-a.quests||b.wins-a.wins);
+  if(s==='winrate')rows.sort((a,b)=>(b.settled>=5)-(a.settled>=5)||wr(b)-wr(a)||b.wins-a.wins);
+  if(s==='lost')rows.sort((a,b)=>b.lost-a.lost);
+  $('lbTable').innerHTML='<tr><th>#</th><th>Wallet</th><th>Quests</th><th>Settled</th><th>Wins</th><th>Losses</th><th>Win %</th><th>Heroes sent / lost</th><th>Open</th><th>Last active</th></tr>'+rows.slice(0,200).map((x,i)=>
+    `<tr><td>${i+1}</td><td class="mono"><a href="#" data-w="${esc(x.player)}">${short(x.player)}</a></td><td>${x.quests}</td><td>${x.settled}</td><td>${x.wins}</td><td>${x.losses}</td><td>${x.settled?(wr(x)*100).toFixed(0):'–'}</td><td>${x.heroes} / ${x.lost}</td><td>${x.open}</td><td>${ago(x.last)}</td></tr>`).join('');
+  hookWalletLinks($('lbTable'));
+}
+$('lbSort').onchange=renderBoard;
+$('lbBtn').onclick=async()=>{
+  const btn=$('lbBtn');btn.disabled=true;$('lbStatus').className='status';rateMsgEl=$('lbStatus');
+  try{
+    const w=$('lbWin').value,cutoff=w==='week'?weeklyReset():Math.floor(Date.now()/1000)-(+w);
+    const txs=await programTxsSince(cutoff,(a,b,t)=>$('lbStatus').textContent=`Scanning quest txs: ${a}${t?` · reached ${new Date(t*1000).toLocaleString()}`:''}…`);
+    buildRuns(txs,RUNS);
+    const by={};
+    for(const r of Object.values(RUNS)){
+      if(!r.player||!r.started||r.started<cutoff)continue; // count runs started in window
+      const x=by[r.player]=by[r.player]||{player:r.player,quests:0,settled:0,wins:0,losses:0,heroes:0,lost:0,open:0,last:0};
+      x.quests++;x.last=Math.max(x.last,runTime(r));
+      if(r.survivors){x.settled++;const win=r.survivors.some(Boolean);win?x.wins++:x.losses++;x.heroes+=r.party.length;x.lost+=r.survivors.filter(v=>!v).length}
+      else x.open++;
+    }
+    LB_ROWS=Object.values(by);renderBoard();
+    const T=LB_ROWS.reduce((a,x)=>({q:a.q+x.quests,w:a.w+x.wins,l:a.l+x.losses,h:a.h+x.heroes,d:a.d+x.lost}),{q:0,w:0,l:0,h:0,d:0});
+    $('lbSummary').innerHTML=`
+     <div class="card"><h3>Players</h3><div class="big">${LB_ROWS.length}</div></div>
+     <div class="card"><h3>Quests started</h3><div class="big">${fmt(T.q)}</div></div>
+     <div class="card"><h3>Global win rate</h3><div class="big">${T.w+T.l?(T.w/(T.w+T.l)*100).toFixed(1):0}%</div></div>
+     <div class="card"><h3>Heroes lost</h3><div class="big">${fmt(T.d)}</div><span class="mut">of ${fmt(T.h)} sent</span></div>`;
+    $('lbStatus').textContent=`${txs.length} txs since ${new Date(cutoff*1000).toLocaleString()} · ${new Date().toLocaleTimeString()}`;
+  }catch(e){$('lbStatus').className='status err';$('lbStatus').textContent=e.message}
+  btn.disabled=false;
+};
+
+// LEADERBOARD (official Everdraw game API — CORS open)
+const GAME_API='https://everdraw-game-api-mainnet-production.up.railway.app/v1';
+$('lbCom').onclick=async()=>{
+  const btn=$('lbCom');btn.disabled=true;$('lbStatus').className='status';$('lbStatus').textContent='Loading official leaderboard…';
+  try{
+    let entries=[],meta=null;
+    for(let off=0;off<5000;off+=100){
+      const r=await fetch(`${GAME_API}/leaderboard/current/participants?limit=100&offset=${off}`);if(!r.ok)throw new Error('HTTP '+r.status);
+      const j=await r.json();if(!meta||(j.data?.entries||[]).length)meta=meta?{...meta,...j.data,entrants:Math.max(meta.entrants,j.data.entrants||0)}:j.data;entries=entries.concat(j.data?.entries||[]);
+      $('lbStatus').textContent=`Loaded ${entries.length}/${meta.entrants}…`;
+      if(!j.data.entries||j.data.entries.length<100||entries.length>=meta.entrants)break;
+    }
+    const oc=Object.fromEntries(LB_ROWS.map(x=>[x.player,x]));
+    const totalScore=entries.reduce((a,e)=>a+Number(e.score||0),0);
+    $('lbSummary').innerHTML=`
+     <div class="card"><h3>Entrants</h3><div class="big">${meta.entrants}</div><span class="mut">week ${meta.week} · ${esc(meta.status)}</span></div>
+     <div class="card"><h3>Total score (tickets)</h3><div class="big">${fmt(totalScore)}</div></div>
+     <div class="card"><h3>Raffle weight</h3><div class="big">${fmt(meta.raffle_weight)}</div></div>
+     <div class="card"><h3>Week ends</h3><div class="big" style="font-size:16px">${new Date(meta.end*1000).toLocaleString()}</div></div>`;
+    $('lbTable').innerHTML='<tr><th>#</th><th>Wallet</th><th>Score</th><th>Share</th><th>Raffle-only</th><th>Quests*</th><th>W/L*</th><th>Heroes lost*</th></tr>'+entries.map(e=>{const s=oc[e.owner];
+      return `<tr><td>${e.rank}${e.tied?'=':''}</td><td class="mono"><a href="#" data-w="${esc(e.owner)}">${short(e.owner)}</a></td><td>${fmt(e.score)}</td><td>${totalScore?(Number(e.score)/totalScore*100).toFixed(2):0}%</td><td>${fmt(e.raffle_only)}</td>
+      <td>${s?s.quests:'–'}</td><td>${s?`${s.wins}/${s.losses}`:'–'}</td><td>${s?s.lost:'–'}</td></tr>`}).join('');
+    hookWalletLinks($('lbTable'));
+    $('lbStatus').textContent=`Official API · scanned ${new Date(meta.scanned_at).toLocaleTimeString()} · *on-chain columns fill after "Build on-chain leaderboard"`;
+  }catch(e){$('lbStatus').className='status err';$('lbStatus').textContent='Official game API error: '+e.message}
+  btn.disabled=false;
+};
+async function officialTickets(w){
+  try{const r=await fetch(`${GAME_API}/wallet/${w}/tickets`);if(!r.ok)return null;return (await r.json()).data}catch{return null}
+}
+
+// MARKET
+$('mktBtn').onclick=async()=>{
+  $('mStatus').className='status';$('mStatus').textContent='Loading…';
+  const rows=await Promise.all(COLS.map(async c=>{try{const r=await fetch(`https://api-mainnet.magiceden.dev/v2/collections/${c.me}/stats`);if(!r.ok)throw 0;const j=await r.json();return{c,j}}catch{return{c,j:null}}}));
+  const sol=v=>v!=null?(v/1e9).toFixed(3):'–';
+  $('mTable').innerHTML='<tr><th>Collection</th><th>Floor (SOL)</th><th>Listed</th><th>Volume all (SOL)</th><th>Links</th></tr>'+rows.map(({c,j})=>
+    `<tr><td>${c.name}</td><td>${j?sol(j.floorPrice):'–'}</td><td>${j?.listedCount??'–'}</td><td>${j?sol(j.volumeAll):'–'}</td>
+     <td><a href="https://magiceden.io/marketplace/${c.me}" target="_blank" rel="noopener">ME</a> · <a href="${c.os}" target="_blank" rel="noopener">OS</a></td></tr>`).join('');
+  $('mStatus').textContent=rows.some(r=>!r.j)?'Some stats unavailable (CORS or slug). Links still work.':'Updated '+new Date().toLocaleTimeString();
+};
+
+// QUEST ODDS
+const DIFF={'Very Easy':52,'Easy':47,'Normal':37,'Hard':27,'Very Hard':22};
+const RAR=['Common','Rare','Epic','Legendary'];
+const GAP=[[0,-10,-35,-65],[5,0,-10,-35],[10,5,0,-10],[15,10,5,0]]; // [hero][quest]
+const EQ={Common:[8,4],Rare:[12,6],Epic:[24,12],Legendary:[32,16]};
+$('qDiff').innerHTML=Object.keys(DIFF).map(d=>`<option ${d==='Normal'?'selected':''}>${d}</option>`).join('');
+$('qRar').innerHTML=RAR.map(r=>`<option>${r}</option>`).join('');
+$('qHeroes').innerHTML=[1,2,3].map(i=>`<div class="card"><h3>Hero ${i}</h3>
+  <div class="pick" style="margin-bottom:6px"><img id="h${i}img" alt="" style="display:none"><img id="h${i}eimg" class="eq" alt="" style="display:none"></div>
+  <div class="meta" id="h${i}meta"></div>
+  <label>Hero card</label><select id="h${i}card" class="heroPick" style="width:100%"><option value="">— any —</option></select>
+  <label>Equipment card</label><select id="h${i}ecard" class="equipPick" style="width:100%"><option value="">— none / manual —</option></select>
+  <label class="chk"><input type="checkbox" id="h${i}on" checked> In party</label>
+  <label>Rarity</label><select id="h${i}r">${RAR.map(r=>`<option>${r}</option>`).join('')}</select>
+  <label class="chk"><input type="checkbox" id="h${i}s"> Skill match (+5%)</label>
+  <label class="chk"><input type="checkbox" id="h${i}t"> Trait match (+5%)</label>
+  <label>Equipment</label><select id="h${i}e"><option value="">None</option>${RAR.map(r=>`<option>${r}</option>`).join('')}</select>
+  <label class="chk"><input type="checkbox" id="h${i}rec" checked> Recommended item</label>
+  <div class="mut" id="h${i}out" style="margin-top:6px"></div></div>`).join('');
+function calcQuest(){
+  const base=DIFF[$('qDiff').value],qr=RAR.indexOf($('qRar').value);let fail=1,parts=[],exp=0;
+  for(const i of [1,2,3]){
+    if(!$(`h${i}on`).checked){$(`h${i}out`).textContent='—';continue}
+    const hr=RAR.indexOf($(`h${i}r`).value),e=$(`h${i}e`).value;
+    let s=base+GAP[hr][qr]+($(`h${i}s`).checked?5:0)+($(`h${i}t`).checked?5:0)+(e?EQ[e][$(`h${i}rec`).checked?0:1]:0);
+    s=Math.max(5,Math.min(95,s));fail*=1-s/100;exp+=s/100;parts.push(s);
+    $(`h${i}out`).innerHTML=`Survival <b style="color:var(--acc2)">${s}%</b>${e?` · equip lost on death ${100-s}%`:''}`;
+  }
+  const p=parts.length?(1-fail)*100:0;
+  $('qRes').textContent=p.toFixed(1)+'%';$('qBar').style.width=p+'%';
+  $('qDetail').textContent=parts.length?`Expected survivors: ${exp.toFixed(2)} of ${parts.length} · all die: ${(fail*100).toFixed(1)}%`:'Add at least one hero';
+}
+document.getElementById('quest').addEventListener('input',calcQuest);calcQuest();
+
+// ---------- CARD CATALOG (assets.everdraw.io) ----------
+const CARD_IMG=id=>`https://assets.everdraw.io/v1/cards/${id}.png`;
+const CARD_JSON=id=>`https://assets.everdraw.io/packs/v1/cards/${id}.json`;
+let CATALOG={};
+try{const c=JSON.parse(store.get('ed_cards_v1')||'null');if(c&&Date.now()-c.t<7*864e5)CATALOG=c.cards||{}}catch{}
+const card=id=>CATALOG[id]||null;
+function parseCard(j,id){const a={};(j.attributes||[]).forEach(x=>a[x.trait_type]=x.value);
+  return{id:+id,name:j.name||('#'+id),img:j.image||CARD_IMG(id),rarity:a.rarity||'',kind:a.kind||'',skill:a.skill||'',trait:a.trait||'',desc:j.description||''}}
+let catLoading=null;
+function catStatus(m){document.querySelectorAll('.catStatus').forEach(e=>e.textContent=m);setRateMsg&&0}
+async function loadCatalog(force=false){
+  if(catLoading)return catLoading;
+  if(!force&&Object.keys(CATALOG).length>100){fillPickers();return}
+  catLoading=(async()=>{
+    const found={};let miss=0,id=1,fails=0,maxSeen=0;const CONC=16;
+    while(true){
+      const ids=Array.from({length:CONC},(_,k)=>id+k);id+=CONC;
+      const res=await Promise.all(ids.map(async i=>{try{const r=await fetch(CARD_JSON(i));if(!r.ok)return null;return parseCard(await r.json(),i)}catch(e){fails++;return null}}));
+      res.forEach((c,k)=>{if(c){found[ids[k]]=c;maxSeen=ids[k];miss=0}else miss++});
+      catStatus(`Catalog: ${Object.keys(found).length} cards (scanning #${id})…`);
+      if(fails>=CONC&&!Object.keys(found).length)throw new Error('Card JSON blocked by browser (CORS) — images still show, names unavailable');
+      if((maxSeen>500&&miss>=64)||id>2000)break;
+    }
+    CATALOG=found;store.set('ed_cards_v1',JSON.stringify({t:Date.now(),cards:found}));
+    catStatus(`Catalog: ${Object.keys(found).length} cards loaded`);fillPickers();
+    if(lastCutoff)renderFeed(lastCutoff);
+  })().catch(e=>catStatus(e.message)).finally(()=>catLoading=null);
+  return catLoading;
+}
+document.querySelectorAll('.catBtn').forEach(b=>b.onclick=()=>loadCatalog(true));
+const RANK={Legendary:3,Epic:2,Rare:1,Common:0};
+function optList(kindTest){
+  return Object.values(CATALOG).filter(c=>kindTest(c.kind)).sort((a,b)=>(RANK[b.rarity]??-1)-(RANK[a.rarity]??-1)||a.name.localeCompare(b.name))
+    .map(c=>`<option value="${c.id}">${esc(c.name)} · ${c.rarity} · #${c.id}${c.skill?` · ${esc(c.skill)}/${esc(c.trait)}`:''}</option>`).join('');
+}
+function fillPickers(){
+  if(!Object.keys(CATALOG).length)return;
+  const keep=s=>s.value;
+  const q=$('qCard'),qv=keep(q);q.innerHTML='<option value="">— pick a quest —</option>'+optList(k=>/quest/i.test(k));q.value=qv;
+  document.querySelectorAll('.heroPick').forEach(s=>{const v=s.value;s.innerHTML='<option value="">— any —</option>'+optList(k=>/^hero$/i.test(k));s.value=v});
+  document.querySelectorAll('.equipPick').forEach(s=>{const v=s.value;s.innerHTML='<option value="">— none / manual —</option>'+optList(k=>/equip/i.test(k));s.value=v});
+  catStatus(`Catalog: ${Object.keys(CATALOG).length} cards`);
+}
+function setImg(el,id,cls){if(!id){el.style.display='none';return}el.src=CARD_IMG(id);el.style.display='';el.className=(cls||'')+' r-'+(card(id)?.rarity||'')}
+function applyPicks(){
+  const qid=$('qCard').value,q=card(qid);
+  setImg($('qImg'),qid);
+  if(q){if(RAR.includes(q.rarity))$('qRar').value=q.rarity;$('qMeta').innerHTML=`<b>${esc(q.name)}</b> · ${q.rarity} ${esc(q.kind)} · needs skill <b>${esc(q.skill)}</b>, trait <b>${esc(q.trait)}</b>`}
+  else $('qMeta').textContent=qid?'#'+qid:'';
+  for(const i of [1,2,3]){
+    const hid=$(`h${i}card`).value,h=card(hid),eid=$(`h${i}ecard`).value,e=card(eid);
+    setImg($(`h${i}img`),hid);setImg($(`h${i}eimg`),eid,'eq');
+    if(h){if(RAR.includes(h.rarity))$(`h${i}r`).value=h.rarity;
+      if(q){$(`h${i}s`).checked=!!h.skill&&h.skill===q.skill;$(`h${i}t`).checked=!!h.trait&&h.trait===q.trait}}
+    if(e&&RAR.includes(e.rarity))$(`h${i}e`).value=e.rarity;
+    $(`h${i}meta`).innerHTML=h?`<b>${esc(h.name)}</b> · ${h.rarity} · ${esc(h.skill)}/${esc(h.trait)}${q?` ${h.skill===q.skill?'✅skill':''} ${h.trait===q.trait?'✅trait':''}`:''}${e?`<br>⚔ ${esc(e.name)} (${e.rarity})`:''}`:(e?`⚔ ${esc(e.name)} (${e.rarity})`:'');
+  }
+  calcQuest();
+}
+$('qCard').addEventListener('change',applyPicks);
+document.querySelectorAll('.heroPick,.equipPick').forEach(s=>s.addEventListener('change',applyPicks));
+fillPickers();
+document.querySelector('[data-t=quest]').addEventListener('click',()=>{if(!Object.keys(CATALOG).length)loadCatalog()});
+// send a feed party into the calculator
+function partyToCalc(runId){
+  const r=RUNS[runId];if(!r||!r.party)return;
+  if(r.quest)$('qCard').value=String(r.quest);
+  r.party.slice(0,3).forEach((p,k)=>{const i=k+1;$(`h${i}on`).checked=true;$(`h${i}card`).value=String(p.hero);$(`h${i}ecard`).value=p.equip?String(p.equip):'';$(`h${i}rec`).checked=false});
+  for(let i=r.party.length+1;i<=3;i++)$(`h${i}on`).checked=false;
+  document.querySelector('[data-t=quest]').click();applyPicks();
+}
+
+// UPGRADE
+const UCOST=[[2,5],[7,17],[36,84]];
+function calcUp(){
+  const n=Math.max(0,parseInt($('uCount').value)||0),tgt=['Rare','Epic','Legendary'].indexOf($('uTarget').value)+1;
+  const per=3**tgt,made=Math.floor(n/per),left=n%per;
+  let b=0,bat=0,ups=0;for(let s=0;s<tgt;s++){const cnt=3**(tgt-1-s);b+=cnt*UCOST[s][0];bat+=cnt*UCOST[s][1];ups+=cnt}
+  $('uOut').innerHTML=`<div class="grid" style="margin-top:10px">
+   <div class="card"><h3>Commons per ${$('uTarget').value}</h3><div class="big">${per}</div></div>
+   <div class="card"><h3>You can make</h3><div class="big">${made}</div><span class="mut">${left} commons left over</span></div>
+   <div class="card"><h3>Block (per / total)</h3><div class="big">${b} / ${fmt(b*made)}</div></div>
+   <div class="card"><h3>Battery (per / total)</h3><div class="big">${bat} / ${fmt(bat*made)}</div></div>
+   <div class="card"><h3>Upgrade actions</h3><div class="big">${ups} / ${fmt(ups*made)}</div></div></div>`;
+}
+$('uCount').oninput=$('uTarget').onchange=calcUp;calcUp();
+
+// REFS
+$('refTable').innerHTML='<tr><th>Collection</th><th>Collection key (Core)</th><th>ME symbol</th><th>Sample asset</th><th>Links</th></tr>'+COLS.map(c=>
+  `<tr><td>${c.name}${c.creator?`<div class="mut mono">creator ${short(c.creator)}</div>`:''}</td><td class="mono">${c.key}</td><td class="mono">${c.me}</td><td class="mono">${short(c.sample)}</td>
+  <td><a href="https://solscan.io/account/${c.key}" target="_blank" rel="noopener">Solscan</a> · <a href="${c.os}" target="_blank" rel="noopener">OpenSea</a></td></tr>`).join('')
+  +'<tr><th colspan="5" style="padding-top:16px">Game programs & accounts</th></tr>'+GAME_ACCOUNTS.map(([n,a])=>
+  `<tr><td>${n}</td><td class="mono" colspan="3">${a}</td><td><a href="https://solscan.io/account/${a}" target="_blank" rel="noopener">Solscan</a></td></tr>`).join('');
+
+// ================= HOME · CARDS · PACKS · ROUTING =================
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800)};
+const b64bytes=s=>{const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+const u64n=(b,o)=>u32(b,o)+u32(b,o+4)*4294967296;
+
+// --- Season schedule (on-chain account: disc | u8 | u32 n | n × i64 week starts) ---
+const SEASON_ACCT='2FgTCmwSssHn6iXYy5o9Jng5JJZKczyddctW4sd9C3Xp';
+let SEASON={weeks:Array.from({length:9},(_,i)=>1795629600+i*604800),src:'captured schedule (add RPC for live read)'};
+async function loadSeason(){
+  if($('rpc').value.trim()){
+    try{const v=(await rpc1('getAccountInfo',[SEASON_ACCT,{encoding:'base64'}]))?.value;
+      if(v){const b=b64bytes(v.data[0]);const n=u32(b,9);const w=[];for(let i=0;i<n&&i<64;i++)w.push(u64n(b,13+i*8));
+        if(w.length>1&&w.every(x=>x>1.7e9&&x<2.2e9))SEASON={weeks:w,src:'on-chain account 2FgTC…C3Xp (live)'}}}catch{}
+  }
+  renderSeason();
+}
+function seasonNow(){const now=Date.now()/1000,w=SEASON.weeks;return{idx:w.findIndex((t,k)=>k<w.length-1&&now>=t&&now<w[k+1]),now,w}}
+function renderSeason(){
+  const {idx,now,w}=seasonNow(),total=w.length-1;
+  $('hWeek').textContent=idx<0?(now<w[0]?'Soon':'Ended'):`${idx+1} / ${total}`;
+  $('hEnd').textContent=new Date(w[total]*1000).toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
+  $('hWeeks').innerHTML=Array.from({length:total},(_,k)=>`<i class="${k<idx||idx<0&&now>w[total]?'done':k===idx?'now':''}" title="Week ${k+1} · starts ${new Date(w[k]*1000).toLocaleString()}"></i>`).join('');
+  $('hSeasonSrc').textContent='Schedule: '+SEASON.src;
+}
+setInterval(()=>{
+  const {idx,now,w}=seasonNow();const next=idx>=0?w[idx+1]:(now<w[0]?w[0]:null);
+  if(!next){$('hCountdown').textContent='—';return}
+  let s=Math.max(0,Math.floor(next-now));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;
+  $('hCountdown').textContent=`${d}d ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  if(next-now<1)renderSeason();
+},1000);
+
+// --- Home: top 10, you, floors, live ---
+async function loadHomeTop(){
+  try{const r=await fetch(`${GAME_API}/leaderboard/current/participants?limit=10&offset=0`);if(!r.ok)throw 0;const d=(await r.json()).data;
+    $('hTop').innerHTML='<tr><th>#</th><th>Wallet</th><th style="text-align:right">Score</th></tr>'+(d.entries||[]).map(e=>
+      `<tr><td>${e.rank}${e.tied?'=':''}</td><td class="mono"><a href="#" data-sw="${esc(e.owner)}">${short(e.owner)}</a></td><td style="text-align:right">${fmt(e.score)}</td></tr>`).join('');
+    $('hTopMeta').textContent=`${d.entrants} entrants · week ${d.week+1} · updated ${new Date(d.scanned_at).toLocaleTimeString()}`;
+    hookSetWallet($('hTop'));
+  }catch{$('hTopMeta').textContent='Official API unavailable right now'}
+}
+function hookSetWallet(el){el.querySelectorAll('a[data-sw]').forEach(a=>a.onclick=e=>{e.preventDefault();setWallet(a.dataset.sw);toast('Viewing '+short(a.dataset.sw))})}
+async function loadHomeYou(){
+  const w=getWallet(),body=$('hYouBody');if(!w){body.className='empty';body.textContent='Enter your wallet in the header to see your score, rank, raffle odds and holdings.';return}
+  body.className='';body.innerHTML='<div class="mut">Loading…</div>';
+  const [t,ref]=await Promise.all([officialTickets(w),fetch(`${GAME_API}/wallet/${w}/referrals`).then(r=>r.ok?r.json():null).catch(()=>null)]);
+  const c=t?.current,prev=t?.previous;
+  let hold='<span class="mut">Add an RPC URL to see holdings.</span>';
+  if($('rpc').value.trim()){
+    try{const all=await pageAll('getAssetsByOwner',{ownerAddress:w});const by={};let unc=0;
+      all.forEach(a=>{const col=colOf(a);if(col&&!a.burnt){by[col.name]=(by[col.name]||0)+1;unc+=rewards(attrs(a)).tickets}});
+      hold=(Object.entries(by).map(([k,v])=>`<span class="pill">${esc(k)} ×${v}</span>`).join('')||'<span class="mut">No Everdraw NFTs</span>')+(unc?`<div class="meta">🎟 ${fmt(unc)} unclaimed Genesis tickets on NFTs</div>`:'');
+    }catch(e){hold=`<span class="err">${esc(e.message)}</span>`}
+  }
+  const ev=c?c.raffle_chance*1750:0;
+  body.innerHTML=`<div class="mono" style="margin-bottom:8px">${esc(w)}</div>
+   <div class="kpi">
+    <div><div class="mut">Score</div><div class="big">${c?fmt(c.score):'–'}</div></div>
+    <div><div class="mut">Rank</div><div class="big">${c?.rank??'–'}<span class="mut" style="font-size:13px"> / ${c?.entrants??'–'}</span></div></div>
+    <div><div class="mut">Raffle chance</div><div class="big">${c?(c.raffle_chance*100).toFixed(2)+'%':'–'}</div></div>
+    <div><div class="mut">Raffle EV ≈</div><div class="big">$${ev.toFixed(2)}</div></div>
+   </div>
+   ${c?.rank&&c.rank<=20?'<span class="tag ok">In the top-20 prize zone</span>':''}${prev?`<span class="tag">Last week: ${fmt(prev.score)} pts · rank ${prev.rank??'–'}</span>`:''}
+   <div style="margin-top:8px">${hold}</div>
+   ${ref?.data?`<div class="meta" style="margin-top:6px">Referrals: ${ref.data.referred} · invite code ${esc(ref.data.code||'–')}</div>`:''}
+   <div class="row" style="margin:10px 0 0"><button class="sec" data-go="wquests">Quest history</button><button class="sec" data-go="portfolio">Portfolio</button><button class="sec" data-go="board">Leaderboard</button></div>`;
+  body.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const t=b.dataset.go;go(t);if(t==='wquests')$('wqBtn').click();if(t==='portfolio')$('loadWallet').click();if(t==='board')$('lbCom').click()});
+}
+async function loadFloors(){
+  const rows=await Promise.all(COLS.map(async c=>{try{const r=await fetch(`https://api-mainnet.magiceden.dev/v2/collections/${c.me}/stats`);if(!r.ok)throw 0;return{c,j:await r.json()}}catch{return{c,j:null}}}));
+  $('hFloors').innerHTML=rows.map(({c,j})=>`<tr><td>${esc(c.name)}</td><td style="text-align:right">${j?.floorPrice!=null?(j.floorPrice/1e9).toFixed(3)+' ◎':'–'}</td></tr>`).join('')+
+    (rows.every(r=>!r.j)?'<tr><td colspan="2" class="meta">Magic Eden blocked by browser — see Market tab links</td></tr>':'');
+}
+async function loadHomeLive(){
+  const el=$('hLive');if(!$('rpc').value.trim()){toast('Add an RPC URL first');return}
+  el.className='';el.innerHTML='<div class="mut">Loading live quests…</div>';
+  try{
+    const cut=Math.floor(Date.now()/1000)-900;buildRuns(await programTxsSince(cut),RUNS);
+    const runs=Object.values(RUNS).filter(r=>runTime(r)>=cut).sort((a,b)=>runTime(b)-runTime(a));
+    const set=runs.filter(r=>r.settled>=cut),st=runStats(set),players=new Set(runs.map(r=>r.player).filter(Boolean)).size;
+    el.innerHTML=`<div class="kpi" style="margin-bottom:10px">
+      <div><div class="mut">Started</div><div class="big">${runs.filter(r=>r.started>=cut).length}</div></div>
+      <div><div class="mut">Resolved</div><div class="big">${runs.filter(r=>r.resolved>=cut).length}</div></div>
+      <div><div class="mut">Settled W/L</div><div class="big">${st.wins}/${st.losses}</div></div>
+      <div><div class="mut">Players</div><div class="big">${players}</div></div></div>
+      <div class="scroll"><table class="mini">${runs.filter(r=>r.party).slice(0,6).map(r=>`<tr><td class="mono">${r.player?`<a href="#" data-sw="${esc(r.player)}">${short(r.player)}</a>`:'–'}</td><td>${questCell(r)}</td><td>${partyCell(r)}</td><td>${r.survivors?(r.survivors.some(Boolean)?'<span class="tag ok">WIN</span>':'<span class="tag bad">LOSS</span>'):`<span class="tag">${r.status}</span>`}</td><td class="mut">${ago(runTime(r))}</td></tr>`).join('')||'<tr><td class="mut">No full parties in the last 15 min yet</td></tr>'}</table></div>
+      <div class="row" style="margin:8px 0 0"><button class="sec" id="hLiveMore">Open Quest Feed</button><button class="sec" id="hLiveRe">Refresh</button></div>`;
+    hookSetWallet(el);el.querySelectorAll('a[data-calc]').forEach(x=>x.onclick=e=>{e.preventDefault();partyToCalc(x.dataset.calc)});
+    $('hLiveMore').onclick=()=>go('feed');$('hLiveRe').onclick=loadHomeLive;
+    if(!Object.keys(CATALOG).length)loadCatalog();
+  }catch(e){el.innerHTML=`<span class="err">${esc(e.message)}</span> <button class="sec" id="hLiveRe">Retry</button>`;$('hLiveRe').onclick=loadHomeLive}
+}
+$('hLiveBtn').onclick=loadHomeLive;
+
+// --- Cards browser ---
+let cardFiltersBuilt=false;
+function renderCards(){
+  const all=Object.values(CATALOG);
+  if(!all.length){$('cGrid').innerHTML='<div class="empty">Load the card catalog to browse every hero, equipment and quest card.</div>';return}
+  if(!cardFiltersBuilt){
+    const uniq=k=>[...new Set(all.map(c=>c[k]).filter(Boolean))].sort();
+    $('cKind').innerHTML='<option value="">All kinds</option>'+uniq('kind').map(v=>`<option>${esc(v)}</option>`).join('');
+    $('cSkill').innerHTML='<option value="">Any skill</option>'+uniq('skill').map(v=>`<option>${esc(v)}</option>`).join('');
+    $('cTrait').innerHTML='<option value="">Any trait</option>'+uniq('trait').map(v=>`<option>${esc(v)}</option>`).join('');
+    cardFiltersBuilt=true;
+  }
+  const q=$('cSearch').value.trim().toLowerCase(),k=$('cKind').value,r=$('cRar').value,s=$('cSkill').value,t=$('cTrait').value;
+  const list=all.filter(c=>(!k||c.kind===k)&&(!r||c.rarity===r)&&(!s||c.skill===s)&&(!t||c.trait===t)&&(!q||c.name.toLowerCase().includes(q)||(c.desc||'').toLowerCase().includes(q)||String(c.id)===q))
+    .sort((a,b)=>(RANK[b.rarity]??-1)-(RANK[a.rarity]??-1)||a.id-b.id);
+  $('cStatus').textContent=`${list.length} of ${all.length} cards`;
+  $('cGrid').innerHTML=list.slice(0,300).map(c=>`<div class="ccard"><img loading="lazy" class="r-${c.rarity}" src="${CARD_IMG(c.id)}" alt="" onerror="this.style.opacity=.2">
+    <div class="n">${esc(c.name)}</div><div><span class="pill ${c.rarity}">${c.rarity}</span><span class="pill">${esc(c.kind)}</span><span class="pill">#${c.id}</span></div>
+    ${c.skill?`<div class="meta">${esc(c.skill)} · ${esc(c.trait)}</div>`:''}${c.desc?`<div class="d">${esc(c.desc)}</div>`:''}</div>`).join('')+(list.length>300?`<div class="empty">+${list.length-300} more — narrow the filters</div>`:'');
+}
+['cSearch','cKind','cRar','cSkill','cTrait'].forEach(id=>$(id).addEventListener('input',renderCards));
+const _fillPickers=fillPickers;fillPickers=function(){_fillPickers();cardFiltersBuilt=false;if($('cards').classList.contains('on'))renderCards()};
+
+// --- Packs (on-chain definitions) ---
+function lenStrings(b,from){const out=[];let p=from;
+  while(p+4<=b.length&&out.length<4){const L=u32(b,p);
+    if(L>=3&&L<=200&&p+4+L<=b.length){let ok=true;for(let i=0;i<L;i++){const ch=b[p+4+i];if(ch<32||ch>126){ok=false;break}}
+      if(ok){out.push({s:ascii(b,p+4,p+4+L),at:p});p+=4+L;continue}}
+    p++}
+  return out}
+$('pkBtn').onclick=async()=>{
+  const btn=$('pkBtn');btn.disabled=true;$('pkStatus').className='status';$('pkStatus').textContent='Reading pack accounts…';rateMsgEl=$('pkStatus');
+  try{
+    const res=await rpc1('getProgramAccounts',[QUEST_PROGRAM,{encoding:'base64',filters:[{memcmp:{offset:0,bytes:'5dAE62Jw9sv',encoding:'base58'}}]}]);
+    const packs=(res||[]).map(a=>{const b=b64bytes(a.account.data[0]);const st=lenStrings(b,42);
+      return{addr:a.pubkey,id:u16(b,8),name:st[0]?.s||'?',uri:(st.find(x=>/^https?:/.test(x.s))||{}).s||''}}).sort((a,b)=>a.id-b.id);
+    $('pkGrid').innerHTML=packs.map(p=>`<div class="ccard" id="pk${p.id}"><img alt="" style="aspect-ratio:1"><div class="n">${esc(p.name)}</div>
+      <div><span class="pill">pack #${p.id}</span></div><div class="d"></div><a class="mono" href="https://solscan.io/account/${p.addr}" target="_blank" rel="noopener">${short(p.addr)}</a></div>`).join('')||'<div class="empty">No pack accounts found</div>';
+    $('pkStatus').textContent=`${packs.length} packs defined on-chain`;
+    packs.forEach(async p=>{if(!p.uri)return;try{const j=await (await fetch(p.uri)).json();const el=$('pk'+p.id);if(!el)return;
+      if(j.image)el.querySelector('img').src=j.image;el.querySelector('.d').textContent=j.description||''}catch{}});
+  }catch(e){$('pkStatus').className='status err';$('pkStatus').textContent=e.message}
+  btn.disabled=false;
+};
+
+// --- Global wallet, routing, shareable links ---
+function getWallet(){return $('gWallet').value.trim()}
+function go(t){const b=document.querySelector(`#tabs button[data-t="${t}"]`);if(b&&!b.classList.contains('on'))b.click()}
+function updateHash(){const t=document.querySelector('#tabs button.on')?.dataset.t||'home',w=getWallet();try{history.replaceState(null,'',`#${t}${w?'?wallet='+w:''}`)}catch{}}
+function setWallet(w,silent){w=(w||'').trim();$('gWallet').value=w;$('wallet').value=w;$('wqWallet').value=w;store.set('ed_wallet',w);updateHash();if(!silent)loadHomeYou()}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{updateHash();
+  if(b.dataset.t==='cards'){renderCards();if(!Object.keys(CATALOG).length)loadCatalog()}
+  if(b.dataset.t==='packs'&&!$('pkGrid').innerHTML&&$('rpc').value.trim())$('pkBtn').click();
+  window.scrollTo({top:0})}));
+$('gGo').onclick=()=>setWallet(getWallet());
+$('gWallet').addEventListener('keydown',e=>{if(e.key==='Enter')setWallet(getWallet())});
+$('gShare').onclick=()=>{updateHash();const u=location.href;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied'),()=>prompt('Copy link',u))};
+['wallet','wqWallet'].forEach(id=>$(id).addEventListener('change',()=>{const v=$(id).value.trim();$('gWallet').value=v;store.set('ed_wallet',v);updateHash()}));
+$('saveRpc').addEventListener('click',()=>{loadSeason();if(getWallet())loadHomeYou()});
+(function init(){
+  const m=location.hash.match(/^#(\w+)(?:\?wallet=([1-9A-HJ-NP-Za-km-z]{32,44}))?/);
+  const w=(m&&m[2])||store.get('ed_wallet')||'';if(w)setWallet(w,true);
+  if(m&&m[1]&&m[1]!=='home')go(m[1]);
+  renderSeason();loadSeason();loadHomeTop();loadFloors();loadHomeYou();
+  if(heliusKey())loadHomeLive();
+})();
+</script>
+</body>
+</html>
