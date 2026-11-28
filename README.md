@@ -24,4 +24,4 @@ supabase/functions  rpc  -> allow-listed Helius JSON-RPC/DAS proxy with DB cache
 3. Deploy: `supabase functions deploy rpc txs --project-ref YOUR_REF`
 4. Put the project URL and anon key in `js/env.js`.
 
-If `js/env.js` is left blank the app behaves exactly as before (paste an RPC URL in the header).
+If `js/env.js` is left blank (it is now filled with the live project) the app behaves exactly as before (paste an RPC URL in the header).
