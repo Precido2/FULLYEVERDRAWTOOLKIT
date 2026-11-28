@@ -49,7 +49,7 @@ $('lbCom').onclick=async()=>{
   try{
     let entries=[],meta=null;
     for(let off=0;off<5000;off+=100){
-      const r=await fetch(`${GAME_API}/leaderboard/current/participants?limit=100&offset=${off}`);if(!r.ok)throw new Error('HTTP '+r.status);
+      const r=await cfetch(`${GAME_API}/leaderboard/current/participants?limit=100&offset=${off}`);if(!r.ok)throw new Error('HTTP '+r.status);
       const j=await r.json();if(!meta||(j.data?.entries||[]).length)meta=meta?{...meta,...j.data,entrants:Math.max(meta.entrants,j.data.entrants||0)}:j.data;entries=entries.concat(j.data?.entries||[]);
       $('lbStatus').textContent=`Loaded ${entries.length}/${meta.entrants}…`;
       if(!j.data.entries||j.data.entries.length<100||entries.length>=meta.entrants)break;
@@ -70,6 +70,6 @@ $('lbCom').onclick=async()=>{
   btn.disabled=false;
 };
 async function officialTickets(w){
-  try{const r=await fetch(`${GAME_API}/wallet/${w}/tickets`);if(!r.ok)return null;return (await r.json()).data}catch{return null}
+  try{const r=await cfetch(`${GAME_API}/wallet/${w}/tickets`);if(!r.ok)return null;return (await r.json()).data}catch{return null}
 }
 

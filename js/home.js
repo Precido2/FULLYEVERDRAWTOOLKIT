@@ -32,7 +32,7 @@ setInterval(()=>{
 
 // --- Home: top 10, you, floors, live ---
 async function loadHomeTop(){
-  try{const r=await fetch(`${GAME_API}/leaderboard/current/participants?limit=10&offset=0`);if(!r.ok)throw 0;const d=(await r.json()).data;
+  try{const r=await cfetch(`${GAME_API}/leaderboard/current/participants?limit=10&offset=0`);if(!r.ok)throw 0;const d=(await r.json()).data;
     $('hTop').innerHTML='<tr><th>#</th><th>Wallet</th><th style="text-align:right">Score</th></tr>'+(d.entries||[]).map(e=>
       `<tr><td>${e.rank}${e.tied?'=':''}</td><td class="mono"><a href="#" data-sw="${esc(e.owner)}">${short(e.owner)}</a></td><td style="text-align:right">${fmt(e.score)}</td></tr>`).join('');
     $('hTopMeta').textContent=`${d.entrants} entrants · week ${d.week+1} · updated ${new Date(d.scanned_at).toLocaleTimeString()}`;
@@ -43,7 +43,7 @@ function hookSetWallet(el){el.querySelectorAll('a[data-sw]').forEach(a=>a.onclic
 async function loadHomeYou(){
   const w=getWallet(),body=$('hYouBody');if(!w){body.className='empty';body.textContent='Enter your wallet in the header to see your score, rank, raffle odds and holdings.';return}
   body.className='';body.innerHTML='<div class="mut">Loading…</div>';
-  const [t,ref]=await Promise.all([officialTickets(w),fetch(`${GAME_API}/wallet/${w}/referrals`).then(r=>r.ok?r.json():null).catch(()=>null)]);
+  const [t,ref]=await Promise.all([officialTickets(w),cfetch(`${GAME_API}/wallet/${w}/referrals`).then(r=>r.ok?r.json():null).catch(()=>null)]);
   const c=t?.current,prev=t?.previous;
   let hold='<span class="mut">Add an RPC URL to see holdings.</span>';
   if(hasRpc()){
@@ -67,7 +67,7 @@ async function loadHomeYou(){
   body.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const t=b.dataset.go;go(t);if(t==='wquests')$('wqBtn').click();if(t==='portfolio')$('loadWallet').click();if(t==='board')$('lbCom').click()});
 }
 async function loadFloors(){
-  const rows=await Promise.all(COLS.map(async c=>{try{const r=await fetch(`https://api-mainnet.magiceden.dev/v2/collections/${c.me}/stats`);if(!r.ok)throw 0;return{c,j:await r.json()}}catch{return{c,j:null}}}));
+  const rows=await Promise.all(COLS.map(async c=>{try{const r=await cfetch(`https://api-mainnet.magiceden.dev/v2/collections/${c.me}/stats`);if(!r.ok)throw 0;return{c,j:await r.json()}}catch{return{c,j:null}}}));
   $('hFloors').innerHTML=rows.map(({c,j})=>`<tr><td>${esc(c.name)}</td><td style="text-align:right">${j?.floorPrice!=null?(j.floorPrice/1e9).toFixed(3)+' ◎':'–'}</td></tr>`).join('')+
     (rows.every(r=>!r.j)?'<tr><td colspan="2" class="meta">Magic Eden blocked by browser — see Market tab links</td></tr>':'');
 }

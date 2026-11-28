@@ -153,7 +153,7 @@ const COMMUNITY='https://www.everdraw-assistant.xyz/api';
 $('wqCom').onclick=async()=>{
   const w=$('wqWallet').value.trim();if(!w)return;$('wqStatus').className='status';$('wqStatus').textContent='Loading community stats…';
   try{
-    const r=await fetch(`${COMMUNITY}/quest-stats?wallet=${encodeURIComponent(w)}`);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const s=j.stats||{};
+    const r=await cfetch(`${COMMUNITY}/quest-stats?wallet=${encodeURIComponent(w)}`);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const s=j.stats||{};
     $('wqSummary').innerHTML=`
      <div class="card"><h3>Quests (week)</h3><div class="big">${s.quests??'–'}</div><span class="mut">${s.running??0} running</span></div>
      <div class="card"><h3>Win rate</h3><div class="big">${s.winRate!=null?(s.winRate*100).toFixed(1)+'%':'–'}</div><span class="mut">${s.wins}W / ${s.losses}L</span></div>

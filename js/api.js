@@ -8,6 +8,23 @@ async function backend(fn,body){
   if(!r.ok||j.error)throw new Error(j.error||('API HTTP '+r.status));
   return j;
 }
+// Backend tx indexer: loops until the server reports the requested history is fully indexed.
+async function backendTxs(address,limit,since,onProg){
+  let j;
+  for(let i=0;i<10;i++){
+    j=await backend('txs',{address,limit,since});
+    onProg&&onProg(j.txs.length,limit,(j.state&&j.state.oldest_time)||0);
+    if(j.complete)break;
+  }
+  return j.txs;
+}
+// Cached third-party GET (game API, Magic Eden, ...) via the backend; falls back to a direct fetch.
+async function cfetch(url,opts){
+  if(!backendOn()||opts)return fetch(url,opts);
+  try{const j=await backend('proxy',{url});
+    return new Response(j.data==null?'null':JSON.stringify(j.data),{status:j.status||502})}
+  catch{return fetch(url)}
+}
 // RPC
 async function das(method,params){
   if(backendOn())return (await backend('rpc',{method,params})).result;
@@ -87,7 +104,7 @@ async function rpcAddrTxs(addr,limit,onProg,cutoff=0){
   return out;
 }
 async function addrTxs(addr,limit,onProg,cutoff=0){
-  if(backendOn()){const j=await backend('txs',{address:addr,limit,since:cutoff});onProg&&onProg(j.txs.length,j.txs.length);return j.txs}
+  if(backendOn())return backendTxs(addr,limit,cutoff,onProg);
   const key=heliusKey();
   if(key){try{return await heliusAddrTxs(addr,limit,key,onProg,cutoff)}catch(e){if(/429|Rate/.test(e.message))throw e;console.warn('Helius API failed, falling back to RPC',e)}}
   return rpcAddrTxs(addr,limit,onProg,cutoff);
@@ -95,7 +112,12 @@ async function addrTxs(addr,limit,onProg,cutoff=0){
 // incremental cache of quest-program txs: newest fetched first; reuse what we already have
 const PROG_TXS=new Map(); // sig -> {sig,tx}
 async function programTxsSince(cutoff,onProg,cap=30000){
-  if(backendOn()){const j=await backend('txs',{address:QUEST_PROGRAM,limit:cap,since:cutoff,index:true});onProg&&onProg(j.txs.length,cap);return j.txs}
+  if(backendOn()){ // delta-fetch: only ask the server for what is newer than our local cache
+    const have=[...PROG_TXS.values()],newest=have.reduce((m,x)=>Math.max(m,x.tx.blockTime||0),0),oldest=have.reduce((m,x)=>Math.min(m,x.tx.blockTime||Infinity),Infinity);
+    const since=(!have.length||oldest>cutoff+60)?cutoff:Math.max(cutoff,newest-120);
+    (await backendTxs(QUEST_PROGRAM,cap,since,onProg)).forEach(x=>PROG_TXS.set(x.sig,x));
+    return [...PROG_TXS.values()].filter(x=>x.tx.blockTime>=cutoff).sort((a,b)=>b.tx.blockTime-a.tx.blockTime);
+  }
   const key=heliusKey();
   if(!key) return addrTxs(QUEST_PROGRAM,Math.min(cap,500),onProg,cutoff); // non-Helius: keep it small
   const newest=[...PROG_TXS.values()].reduce((m,x)=>Math.max(m,x.tx.blockTime||0),0);
