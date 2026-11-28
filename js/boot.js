@@ -1,9 +1,9 @@
 // Loader: pulls the markup from views/ and the code from js/ in order. index.html stays tiny.
 (async () => {
-  const BUILD = '20261128a'; // bump to bust browser caches
+  const BUILD = '20261128b'; // bump to bust browser caches
   const TABS = ['home','cards','packs','portfolio','scanner','feed','wquests','board','market','quest','upgrade','saved','refs'];
   const JS = ['env','bg','config','core','store','api','decoder','portfolio','scanner','quests','leaderboard','market',
-              'odds','catalog','upgrade','refs','home','cards','packs','saved','live','main'].map(n => `js/${n}.js`);
+              'odds','catalog','upgrade','refs','home','cards','packs','ui','saved','live','main'].map(n => `js/${n}.js`);
   const get = async p => { const r = await fetch(`${p}?v=${BUILD}`); if (!r.ok) throw new Error(`${p} ${r.status}`); return r.text(); };
   const app = document.getElementById('app');
   try {

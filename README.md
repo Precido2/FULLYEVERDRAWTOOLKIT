@@ -8,7 +8,9 @@ index.html          tiny shell (loads js/boot.js)
 js/boot.js          loader: pulls views/*.html and js/*.js in order (serve over http(s), not file://)
 views/              all page markup: header, nav, toast, tabs/*.html (incl. the new Saved tab)
 js/store.js         IndexedDB saved data; js/live.js background sync worker; js/bg.js card-art background; js/saved.js exports
-css/styles.css      styles
+css/styles.css      theme (Avenir font, emerald/gold/purple palette, glass panels)
+assets/bg/          world + temple background art (1920/1080 jpg); js/bg.js crossfades them per tab
+fonts/              avenir-medium.woff2
 js/env.js           PUBLIC config: Supabase URL + anon key (no secrets)
 js/config.js        collections, program ids, discriminators, tiny helpers
 js/core.js          storage, tabs, asset helpers

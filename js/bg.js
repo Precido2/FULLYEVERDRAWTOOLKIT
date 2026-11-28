@@ -1,25 +1,18 @@
-// Page background: slowly drifting columns of Everdraw card art, dimmed so the UI stays readable.
+// Page background: two illustrated scenes that crossfade by tab.
+//   world  = bright cartoon landscape (browse / shop / reference tabs)
+//   temple = dark glowing jungle temple (live quest / on-chain tabs)
 (function () {
   const el = document.getElementById('bg'); if (!el) return;
-  const IMG = id => `https://assets.everdraw.io/v1/cards/${id}.png`;
-  const pool = () => {
-    let ids = []; try { ids = Object.keys(CATALOG || {}); } catch (e) {}
-    return ids.length > 20 ? ids : Array.from({ length: 160 }, (_, i) => String(i + 1));
+  el.innerHTML = '<div class="scene world"></div><div class="scene temple"></div>';
+  const world = el.querySelector('.world'), temple = el.querySelector('.temple');
+  const TEMPLE = new Set(['feed', 'wquests', 'board', 'quest', 'scanner', 'saved']);
+  const cur = () => (document.querySelector('#tabs button.on') || {}).dataset?.t || 'home';
+  const set = t => {
+    const dark = TEMPLE.has(t);
+    world.classList.toggle('on', !dark); temple.classList.toggle('on', dark); el.classList.toggle('dark', dark);
   };
-  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  function build() {
-    const ids = shuffle(pool().slice());
-    const cols = Math.max(3, Math.min(10, Math.floor(innerWidth / 190)));
-    const per = 12; let k = 0, html = '';
-    for (let c = 0; c < cols; c++) {
-      const set = Array.from({ length: per }, () => ids[k++ % ids.length]);
-      const imgs = [...set, ...set].map(id => `<img src="${IMG(id)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`).join('');
-      html += `<div class="bgcol ${c % 2 ? 'up' : 'down'}" style="animation-duration:${110 + (c * 23) % 70}s">${imgs}</div>`;
-    }
-    el.innerHTML = html;
-  }
-  build();
-  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(build, 400); });
-  addEventListener('ed:catalog', build);
+  set(cur());
+  const tabs = document.getElementById('tabs');
+  if (tabs) new MutationObserver(() => set(cur())).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
   document.addEventListener('visibilitychange', () => el.classList.toggle('paused', document.hidden));
 })();
