@@ -86,9 +86,37 @@ def observations(data):
             rows.append(dict(quest=r['quest'], qr=RAR.index(q['rarity']), hr=RAR.index(h['rarity']),
                 skill=int(bool(h.get('skill')) and h['skill'] == q.get('skill')),
                 trait=int(bool(h.get('trait')) and h['trait'] == q.get('trait')),
-                er=e['rarity'] if e and e.get('rarity') in RAR else '', y=int(bool(alive)), run=r['run'], di=i, dr=draws))
-        if rows: obs += rows; runs.append(rows)
+                er=e['rarity'] if e and e.get('rarity') in RAR else '', y=int(bool(alive)), run=r['run'], di=i, dr=draws, hid=p['hero']))
+        if rows:
+            cnt = defaultdict(int)
+            for o in rows: cnt[o['hid']] += 1
+            for o in rows: o['dup'] = cnt[o['hid']]   # >1: same hero card used several times in one party
+            obs += rows; runs.append(rows)
     return obs, runs
+
+def run_viol(rows, k, b, rec):
+    """Mismatches of 'draws[i+k] < s*100' for ONE run. When the same hero card is in the party several times the
+    decoder cannot say WHICH copy lived (it marks the first copies), so each such group takes its best assignment."""
+    from itertools import combinations
+    groups = defaultdict(list)
+    for o in rows: groups[o['hid']].append(o)
+    tot = 0
+    for g in groups.values():
+        lives = []
+        for o in g:
+            if len(o['dr']) <= o['di'] + k: lives.append(None); continue
+            lives.append(o['dr'][o['di'] + k] < pred(b, o['hr'], o['qr'], o['skill'], o['trait'], o['er'], rec) * 100)
+        if None in lives: continue
+        alive = sum(o['y'] for o in g)
+        tot += min(sum(lives[i] != (i in S) for i in range(len(g))) for S in combinations(range(len(g)), alive))
+    return tot
+
+def draw_runs(runs, k=1): return [rs for rs in runs if rs[0]['dr'] and all(len(o['dr']) > o['di'] + k for o in rs)]
+
+def draw_total(runs, rec, k=1):
+    byq = defaultdict(list)
+    for rs in draw_runs(runs, k): byq[rs[0]['quest']].append(rs)
+    return sum(min(sum(run_viol(rs, k, d, rec) for rs in rr) for d in DIFF.values()) for rr in byq.values())
 
 def fit_base(rows, rec):
     best = max(range(0, 101), key=lambda b: sum(ll(pred(b, o['hr'], o['qr'], o['skill'], o['trait'], o['er'], rec), o['y']) for o in rows))
@@ -102,7 +130,11 @@ def table(rows, head):
     for r in rows: print(f(r))
 
 def analyse(data, min_n):
-    obs, runs = observations(data)
+    allobs, runs = observations(data)
+    obs = [o for o in allobs if o['dup'] == 1]
+    ndup = len(allobs) - len(obs)
+    if ndup: print(f'NOTE: {ndup} hero slots are repeated copies of the same card in one party; the stored survivor order is unreliable for them, '
+                   f'so they are excluded from hero-level sections 1-4 (section 4b handles them exactly) and kept for section 5.\n')
     if len(obs) < 30: sys.exit(f'only {len(obs)} usable hero outcomes - need more settled runs')
     rules = defaultdict(int)
     for r in data['runs']: rules[(r.get('rules') or '?')[:8]] += 1
@@ -137,13 +169,19 @@ def analyse(data, min_n):
         return t
     la, lb = total_ll(True), total_ll(False)
     rec = la >= lb
+    if len(draw_runs(runs)) >= 20:
+        va, vb = draw_total(runs, True), draw_total(runs, False)
+        print(f'draw-test mismatches: recommended={va}  non-recommended={vb}  (this hard test decides when draws exist)')
+        rec = va <= vb
     print(f'== 2. Equipment assumption ==\nlog-likelihood with documented bases: recommended={la:.1f}  non-recommended={lb:.1f}  -> using {"recommended" if rec else "non-recommended"}\n')
 
     # snap each quest to its best documented base; this is the "formula as documented" prediction
     byq = defaultdict(list)
     for o in obs: byq[o['quest']].append(o)
     base = {q: min(DIFF.values(), key=lambda d: -sum(ll(pred(d, o['hr'], o['qr'], o['skill'], o['trait'], o['er'], rec), o['y']) for o in rows)) for q, rows in byq.items()}
-    for o in obs: o['p'] = pred(base[o['quest']], o['hr'], o['qr'], o['skill'], o['trait'], o['er'], rec)
+    for rs in runs:
+        for o in rs:
+            if o['quest'] in base: o['p'] = pred(base[o['quest']], o['hr'], o['qr'], o['skill'], o['trait'], o['er'], rec)
 
     # 3. calibration
     print('== 3. Calibration: predicted vs actual hero survival ==')
@@ -175,31 +213,33 @@ def analyse(data, min_n):
     rows += [resid('prediction hit the 95% clamp', lambda o: o['p'] >= 95), resid('prediction hit the 5% clamp', lambda o: o['p'] <= 5)]
     table([r for r in rows if r], ['group', 'n', 'predicted', 'actual', 'gap (pts)', 'within 2 SE'])
 
-    # 4b. deterministic test: hero i survives iff draws[i+k] < survival_bps (k=1 per the community docs)
+    # 4b. deterministic test: hero i survives iff draws[i+k] < s*100 (k=1 per the community docs)
     print('\n== 4b. Draw test: does draws[i+k] < s*100 reproduce every survivor? (hard yes/no, no statistics) ==')
-    D = [o for o in obs if o['dr'] and len(o['dr']) > o['di'] + 1]
-    if len(D) < 30: print('(too few runs with on-chain draws)')
+    DR = draw_runs(runs, 1)
+    if len(DR) < 20: print('(too few runs with on-chain draws)')
     else:
-        byq = defaultdict(list)
-        for o in D: byq[o['quest']].append(o)
-        def viol(rows, k, b): return sum((o['dr'][o['di'] + k] < pred(b, o['hr'], o['qr'], o['skill'], o['trait'], o['er'], rec) * 100) != bool(o['y'])
-                                         for o in rows if len(o['dr']) > o['di'] + k)
         rows_out = []
         for k in (0, 1, 2):
-            tot = sum(min(viol(rows, k, d) for d in DIFF.values()) for rows in byq.values())
-            n = sum(1 for o in D if len(o['dr']) > o['di'] + k)
+            R = draw_runs(runs, k); n = sum(len(rs) for rs in R); tot = draw_total(runs, rec, k)
             rows_out.append([f'draws[i+{k}]', n, tot, f'{100 * (1 - tot / max(n, 1)):.1f}%'])
         table(rows_out, ['rule', 'heroes', 'mismatches (best documented base per quest)', 'exact agreement'])
-        print('A correct rule + correct formula gives ~100%. Pure chance would be ~50-60%. Quests with mismatches:')
+        print('A correct rule + correct formula gives ~100%; wrong index ~60%. Quests that still mismatch:')
+        byq = defaultdict(list)
+        for rs in DR: byq[rs[0]['quest']].append(rs)
         bad = []
-        for q, rows in byq.items():
-            v = {d: viol(rows, 1, d) for d in DIFF.values()}; bd = min(v, key=v.get)
-            free = min(range(0, 101), key=lambda b: viol(rows, 1, b))
-            if v[bd]: bad.append([q, len(rows), bd, v[bd], free, viol(rows, 1, free)])
+        for q, rr in byq.items():
+            v_ = {d: sum(run_viol(rs, 1, d, rec) for rs in rr) for d in DIFF.values()}; bd = min(v_, key=v_.get)
+            if v_[bd]:
+                free = min(range(0, 101), key=lambda bb: sum(run_viol(rs, 1, bb, rec) for rs in rr))
+                bad.append([q, sum(len(rs) for rs in rr), bd, v_[bd], free, sum(run_viol(rs, 1, free, rec) for rs in rr)])
         table(sorted(bad, key=lambda r: -r[3])[:20], ['quest', 'heroes', 'best doc. base', 'mismatches', 'best any base', 'mismatches']) if bad else print('none - every hero outcome matches')
+        hi = sum(1 for rs in DR for o in rs if o['dup'] == 1 and o['y'] and o['dr'][o['di'] + 1] >= 9500)
+        lo = sum(1 for rs in DR for o in rs if o['dup'] == 1 and not o['y'] and o['dr'][o['di'] + 1] < 500)
+        print(f'Outcomes impossible under the 5-95% clamp (non-duplicate heroes): survived with draw >= 95%: {hi}, died with draw < 5%: {lo}')
 
     # 5. quest-level: success rule and independence
     print('\n== 5. Quest level: success = 1 - prod(1 - s) and independence ==')
+    runs = [rs for rs in runs if all('p' in o for o in rs)]
     pw = aw = pall = 0; allp = []
     for rs in runs:
         ps = [o['p'] / 100 for o in rs]; f = math.prod(1 - p for p in ps)
