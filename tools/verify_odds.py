@@ -104,6 +104,9 @@ def table(rows, head):
 def analyse(data, min_n):
     obs, runs = observations(data)
     if len(obs) < 30: sys.exit(f'only {len(obs)} usable hero outcomes - need more settled runs')
+    rules = defaultdict(int)
+    for r in data['runs']: rules[(r.get('rules') or '?')[:8]] += 1
+    if len(rules) > 1: print('NOTE: runs span', len(rules), 'different rule hashes', dict(rules), '- the formula may differ between them; compare separately.\n')
     print(f'{len(runs)} settled runs, {len(obs)} hero outcomes, {len({o["quest"] for o in obs})} distinct quests\n')
 
     # 1. per-quest base estimate under both equipment assumptions
