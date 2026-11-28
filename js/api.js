@@ -1,12 +1,20 @@
 // ---- backend (Supabase Edge Functions): holds the Helius secret, caches + indexes ----
 const backendOn=()=>!!(window.EDCFG&&EDCFG.API_URL&&EDCFG.ANON_KEY);
 const hasRpc=()=>backendOn()||!!$('rpc').value.trim();
+const FRIENDLY='Live data is busy — showing saved data, retrying in the background';
 async function backend(fn,body){
-  const r=await throttled(()=>fetch(`${EDCFG.API_URL.replace(/\/$/,'')}/functions/v1/${fn}`,{method:'POST',
-    headers:{'content-type':'application/json',apikey:EDCFG.ANON_KEY,authorization:'Bearer '+EDCFG.ANON_KEY},body:JSON.stringify(body)}));
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok||j.error)throw new Error(j.error||('API HTTP '+r.status));
-  return j;
+  for(let a=0;a<3;a++){
+    try{
+      const r=await throttled(()=>fetch(`${EDCFG.API_URL.replace(/\/$/,'')}/functions/v1/${fn}`,{method:'POST',
+        headers:{'content-type':'application/json',apikey:EDCFG.ANON_KEY,authorization:'Bearer '+EDCFG.ANON_KEY},body:JSON.stringify(body)}));
+      const j=await r.json().catch(()=>({}));
+      if(r.status===400&&j.error)throw Object.assign(new Error(j.error),{final:true}); // our own input validation
+      if(r.ok&&!j.error){emit('ed:sync',{ok:true,at:Date.now(),stale:!!j.stale});return j}
+    }catch(e){if(e.final)throw e}
+    await sleep(700*2**a);
+  }
+  emit('ed:sync',{ok:false,at:Date.now()});
+  throw new Error(FRIENDLY); // never leak provider/rate-limit details into the UI
 }
 // Backend tx indexer: loops until the server reports the requested history is fully indexed.
 async function backendTxs(address,limit,since,onProg){
@@ -27,7 +35,11 @@ async function cfetch(url,opts){
 }
 // RPC
 async function das(method,params){
-  if(backendOn())return (await backend('rpc',{method,params})).result;
+  if(backendOn()){
+    const key=['getAssetsByOwner','getAccountInfo','getProgramAccounts'].includes(method)?'das:'+method+JSON.stringify(params):null;
+    try{const res=(await backend('rpc',{method,params})).result;if(key)idb.set(key,res);return res}
+    catch(e){const sv=key&&await idb.get(key);if(sv)return sv;throw e}
+  }
   const url=$('rpc').value.trim();
   if(!url) throw new Error('Set a DAS RPC URL (e.g. Helius) in the header first');
   const r=await throttled(()=>fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:'ed',method,params})}));
@@ -104,19 +116,50 @@ async function rpcAddrTxs(addr,limit,onProg,cutoff=0){
   return out;
 }
 async function addrTxs(addr,limit,onProg,cutoff=0){
-  if(backendOn())return backendTxs(addr,limit,cutoff,onProg);
+  if(backendOn()){
+    const key='a:'+addr,saved=(await idb.get(key))||[];
+    const live=backendTxs(addr,limit,cutoff,onProg).then(l=>{idb.set(key,l.slice(0,3000));return l});
+    if(saved.length){try{return await Promise.race([live,sleep(2500).then(()=>{throw 0})])}catch{live.catch(()=>{});return saved.filter(x=>x.tx.blockTime>=cutoff).slice(0,limit)}}
+    return live;
+  }
   const key=heliusKey();
   if(key){try{return await heliusAddrTxs(addr,limit,key,onProg,cutoff)}catch(e){if(/429|Rate/.test(e.message))throw e;console.warn('Helius API failed, falling back to RPC',e)}}
   return rpcAddrTxs(addr,limit,onProg,cutoff);
 }
 // incremental cache of quest-program txs: newest fetched first; reuse what we already have
 const PROG_TXS=new Map(); // sig -> {sig,tx}
+const PROG_SYNC={at:0};
+const progOldest=()=>{let m=Infinity;for(const x of PROG_TXS.values())m=Math.min(m,x.tx.blockTime||Infinity);return m};
+const progNewest=()=>{let m=0;for(const x of PROG_TXS.values())m=Math.max(m,x.tx.blockTime||0);return m};
+// saved quest-program txs survive reloads: load them before anything asks
+const SAVED_READY=idb.get('prog').then(v=>{((v&&v.list)||[]).forEach(x=>PROG_TXS.set(x.sig,x));PROG_SYNC.at=(v&&v.t)||0}).catch(()=>{});
+let persistT=null;
+function persistProg(){clearTimeout(persistT);persistT=setTimeout(()=>{
+  const keep=Date.now()/1000-7*86400,list=[...PROG_TXS.values()].filter(x=>x.tx.blockTime>=keep).sort((a,b)=>b.tx.blockTime-a.tx.blockTime).slice(0,5000);
+  idb.set('prog',{t:PROG_SYNC.at,list})},1500)}
+let progRefresh=null;
+// Pull only what is new (or the missing history) from the server index; merge, save, notify tabs.
+function refreshProg(cutoff,cap=30000,onProg){
+  if(progRefresh)return progRefresh;
+  const have=PROG_TXS.size,since=(!have||progOldest()>cutoff+60)?cutoff:Math.max(cutoff,progNewest()-120);
+  progRefresh=backendTxs(QUEST_PROGRAM,cap,since,onProg).then(list=>{
+    let added=0;list.forEach(x=>{if(!PROG_TXS.has(x.sig)){added++;PROG_TXS.set(x.sig,x)}});
+    PROG_SYNC.at=Date.now();persistProg();if(added)emit('ed:txs',{added});return added
+  }).finally(()=>{progRefresh=null});
+  return progRefresh;
+}
+// tell the server to keep this wallet synced in the background
+const trackWallet=w=>{if(backendOn()&&w)backend('txs',{address:w,limit:1,since:0,track:true}).catch(()=>{})};
 async function programTxsSince(cutoff,onProg,cap=30000){
-  if(backendOn()){ // delta-fetch: only ask the server for what is newer than our local cache
-    const have=[...PROG_TXS.values()],newest=have.reduce((m,x)=>Math.max(m,x.tx.blockTime||0),0),oldest=have.reduce((m,x)=>Math.min(m,x.tx.blockTime||Infinity),Infinity);
-    const since=(!have.length||oldest>cutoff+60)?cutoff:Math.max(cutoff,newest-120);
-    (await backendTxs(QUEST_PROGRAM,cap,since,onProg)).forEach(x=>PROG_TXS.set(x.sig,x));
-    return [...PROG_TXS.values()].filter(x=>x.tx.blockTime>=cutoff).sort((a,b)=>b.tx.blockTime-a.tx.blockTime);
+  if(backendOn()){
+    await SAVED_READY;
+    const filt=()=>[...PROG_TXS.values()].filter(x=>x.tx.blockTime>=cutoff).sort((a,b)=>b.tx.blockTime-a.tx.blockTime);
+    const covered=()=>PROG_TXS.size&&progOldest()<=cutoff+60;
+    try{
+      if(covered()){await Promise.race([refreshProg(cutoff,cap,onProg).catch(()=>{}),sleep(2500)])} // saved now, fresh if quick
+      else{await refreshProg(cutoff,cap,onProg);if(!covered())await refreshProg(cutoff,cap,onProg)}
+    }catch(e){if(!PROG_TXS.size)throw e}
+    return filt();
   }
   const key=heliusKey();
   if(!key) return addrTxs(QUEST_PROGRAM,Math.min(cap,500),onProg,cutoff); // non-Helius: keep it small

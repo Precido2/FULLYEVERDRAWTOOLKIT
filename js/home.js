@@ -73,7 +73,7 @@ async function loadFloors(){
 }
 async function loadHomeLive(){
   const el=$('hLive');if(!hasRpc()){toast('Add an RPC URL first');return}
-  el.className='';el.innerHTML='<div class="mut">Loading live quests…</div>';
+  el.className='';if(!el.dataset.ready)el.innerHTML='<div class="mut">Loading live quests…</div>';
   try{
     const cut=Math.floor(Date.now()/1000)-900;buildRuns(await programTxsSince(cut),RUNS);
     const runs=Object.values(RUNS).filter(r=>runTime(r)>=cut).sort((a,b)=>runTime(b)-runTime(a));
@@ -86,7 +86,7 @@ async function loadHomeLive(){
       <div class="scroll"><table class="mini">${runs.filter(r=>r.party).slice(0,6).map(r=>`<tr><td class="mono">${r.player?`<a href="#" data-sw="${esc(r.player)}">${short(r.player)}</a>`:'–'}</td><td>${questCell(r)}</td><td>${partyCell(r)}</td><td>${r.survivors?(r.survivors.some(Boolean)?'<span class="tag ok">WIN</span>':'<span class="tag bad">LOSS</span>'):`<span class="tag">${r.status}</span>`}</td><td class="mut">${ago(runTime(r))}</td></tr>`).join('')||'<tr><td class="mut">No full parties in the last 15 min yet</td></tr>'}</table></div>
       <div class="row" style="margin:8px 0 0"><button class="sec" id="hLiveMore">Open Quest Feed</button><button class="sec" id="hLiveRe">Refresh</button></div>`;
     hookSetWallet(el);el.querySelectorAll('a[data-calc]').forEach(x=>x.onclick=e=>{e.preventDefault();partyToCalc(x.dataset.calc)});
-    $('hLiveMore').onclick=()=>go('feed');$('hLiveRe').onclick=loadHomeLive;
+    $('hLiveMore').onclick=()=>go('feed');$('hLiveRe').onclick=loadHomeLive;el.dataset.ready='1';
     if(!Object.keys(CATALOG).length)loadCatalog();
   }catch(e){el.innerHTML=`<span class="err">${esc(e.message)}</span> <button class="sec" id="hLiveRe">Retry</button>`;$('hLiveRe').onclick=loadHomeLive}
 }

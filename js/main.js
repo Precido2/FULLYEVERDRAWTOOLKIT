@@ -4,7 +4,7 @@ if(backendOn()){const b=$('rpc').closest('.rpc');if(b)b.style.display='none'}
 function getWallet(){return $('gWallet').value.trim()}
 function go(t){const b=document.querySelector(`#tabs button[data-t="${t}"]`);if(b&&!b.classList.contains('on'))b.click()}
 function updateHash(){const t=document.querySelector('#tabs button.on')?.dataset.t||'home',w=getWallet();try{history.replaceState(null,'',`#${t}${w?'?wallet='+w:''}`)}catch{}}
-function setWallet(w,silent){w=(w||'').trim();$('gWallet').value=w;$('wallet').value=w;$('wqWallet').value=w;store.set('ed_wallet',w);updateHash();if(!silent)loadHomeYou()}
+function setWallet(w,silent){w=(w||'').trim();$('gWallet').value=w;$('wallet').value=w;$('wqWallet').value=w;store.set('ed_wallet',w);updateHash();if(w)trackWallet(w);if(!silent)loadHomeYou()}
 document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{updateHash();
   if(b.dataset.t==='cards'){renderCards();if(!Object.keys(CATALOG).length)loadCatalog()}
   if(b.dataset.t==='packs'&&!$('pkGrid').innerHTML&&hasRpc())$('pkBtn').click();

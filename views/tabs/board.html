@@ -1,0 +1,12 @@
+<section id="board">
+  <div class="row">
+    <select id="lbWin"><option value="21600">Last 6 h</option><option value="86400">Last 24 h</option><option value="week" selected>Since weekly reset (Wed 18:00 UTC)</option></select>
+    <select id="lbSort"><option value="wins">Sort: wins</option><option value="quests">Sort: quests</option><option value="winrate">Sort: win rate (≥5)</option><option value="lost">Sort: heroes lost</option></select>
+    <button id="lbBtn">Build on-chain leaderboard</button>
+    <button class="sec" id="lbCom">Official leaderboard (score)</button>
+  </div>
+  <div class="status" id="lbStatus"></div>
+  <div class="grid" id="lbSummary"></div>
+  <div class="card scroll" style="margin-top:12px"><table id="lbTable"></table></div>
+  <p class="mut">On-chain board counts quest runs per wallet from the quest program (starts, wins = ≥1 hero returned, heroes lost). Tickets/score are off-chain, so ranking differs from the official one. A full week is ~100–300 requests at 4/s; results are cached for the session. "Official leaderboard" reads Everdraw's own game API (ranked by score = tickets) and merges your on-chain stats when you've built the board.</p>
+</section>

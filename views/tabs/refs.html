@@ -1,0 +1,16 @@
+<section id="refs">
+  <div class="card scroll"><table id="refTable"></table></div>
+  <div class="card" style="margin-top:10px">
+    <h3>Notes</h3>
+    <ul class="mut">
+      <li>Assets are Metaplex Core NFTs (program <span class="mono">CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d</span>).</li>
+      <li>Quests run on an Anchor program (no public IDL). Decoded ixs: <span class="mono">start_quest(operation_id, quest_id, party[(hero,equip)], rules_hash)</span> → <span class="mono">resolve_quest(draws:[u16;5])</span> signed by resolver → <span class="mono">settle_quest</span> (run account closed, survivors' items returned via inventory program).</li>
+      <li>Card catalog: <span class="mono">assets.everdraw.io/packs/v1/cards/&lt;id&gt;.json</span> (name, rarity, kind, skill, trait) · art <span class="mono">assets.everdraw.io/v1/cards/&lt;id&gt;.png</span>.</li>
+      <li>Official game API (CORS open): <span class="mono">everdraw-game-api-mainnet-production.up.railway.app/v1</span> → <span class="mono">/leaderboard/current/participants?limit&amp;offset</span>, <span class="mono">/wallet/&lt;addr&gt;/tickets</span>, <span class="mono">/wallet/&lt;addr&gt;/referrals</span>, <span class="mono">/wallet/&lt;addr&gt;/profile</span>.</li>
+      <li>Survival rule (matches indexed runs): hero i survives if <span class="mono">draws[i+1] &lt; survival_bps[i]</span>. Item slot = card id − 1.</li>
+      <li>"Collection key" = update authority reported by Magic Eden for each collection's items (Core collection account). Verify on Solscan before relying on it.</li>
+      <li>Portfolio + Scanner need a DAS-capable RPC (Helius, Triton, QuickNode w/ DAS). Public mainnet RPC won't work.</li>
+      <li>Treasury holds ~559 Grimoires, 101 Pack Bundles, 27 Origin Boxes (excluded from rewards).</li>
+    </ul>
+  </div>
+</section>

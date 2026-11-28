@@ -1,0 +1,23 @@
+<section id="quest">
+  <div class="card" style="margin-bottom:10px">
+    <div class="pick">
+      <img id="qImg" alt="" style="display:none">
+      <div style="flex:1">
+        <div class="row">
+          <div style="flex:1;min-width:220px"><label>Quest card</label><select id="qCard" style="width:100%"><option value="">— pick a quest (load catalog) —</option></select></div>
+          <div><label>Quest difficulty</label><select id="qDiff"></select></div>
+          <div><label>Quest rarity</label><select id="qRar"></select></div>
+        </div>
+        <div class="meta" id="qMeta"></div>
+        <div class="row" style="margin:6px 0 0"><button class="sec catBtn">Load card catalog</button><span class="meta catStatus"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="hero" id="qHeroes"></div>
+  <div class="card" style="margin-top:10px">
+    <h3>Quest success</h3><div class="res" id="qRes">–</div>
+    <div class="bar"><i id="qBar" style="width:0"></i></div>
+    <p class="mut" id="qDetail"></p>
+  </div>
+  <p class="mut">Formula: hero survival = base(difficulty) + rarity gap + 5% skill + 5% trait + equipment, clamped 5–95%. Success = 1 − Π(1 − sᵢ). Rules from community docs (everdraw-assistant.xyz) — verify in game.</p>
+</section>

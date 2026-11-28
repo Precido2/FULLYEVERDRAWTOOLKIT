@@ -22,7 +22,7 @@ async function loadCatalog(force=false){
       if((maxSeen>500&&miss>=64)||id>2000)break;
     }
     CATALOG=found;store.set('ed_cards_v1',JSON.stringify({t:Date.now(),cards:found}));
-    catStatus(`Catalog: ${Object.keys(found).length} cards loaded`);fillPickers();
+    catStatus(`Catalog: ${Object.keys(found).length} cards loaded`);fillPickers();emit('ed:catalog');
     if(lastCutoff)renderFeed(lastCutoff);
   })().catch(e=>catStatus(e.message)).finally(()=>catLoading=null);
   return catLoading;

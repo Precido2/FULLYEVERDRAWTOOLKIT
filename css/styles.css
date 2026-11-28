@@ -53,3 +53,26 @@ a{color:var(--acc)}.scroll{overflow-x:auto}
 .toast.show{opacity:1}
 nav{position:sticky;top:0;background:var(--bg);z-index:5}
 @media(max-width:600px){main{padding:12px}.res{font-size:26px}header{padding:12px}.rpc,.gw{max-width:none;min-width:100%}.cd{font-size:24px}}
+
+/* ---- card-art background ---- */
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;display:flex;gap:14px;padding:0 10px;background:var(--bg)}
+#bg::after{content:"";position:absolute;inset:0;background:
+  radial-gradient(ellipse at 50% 0%,rgba(185,140,255,.18),transparent 60%),
+  linear-gradient(180deg,rgba(18,8,38,.62),rgba(18,8,38,.9))}
+.bgcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px;opacity:.55;will-change:transform}
+.bgcol img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:12px;box-shadow:0 6px 22px #0008;background:#0003}
+.bgcol.down{animation:bgdown linear infinite}.bgcol.up{animation:bgup linear infinite}
+@keyframes bgdown{from{transform:translateY(-50%)}to{transform:translateY(0)}}
+@keyframes bgup{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+#bg.paused .bgcol{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.bgcol{animation:none!important}}
+/* translucent surfaces so the art shows through */
+:root{--panel:rgba(29,13,64,.78);--panel2:rgba(38,18,79,.8)}
+header,nav{backdrop-filter:blur(10px)}
+.card{backdrop-filter:blur(6px)}
+body{background:transparent}
+.boot{padding:24px;color:var(--mut)}
+.syncpill{font-size:12px;color:var(--mut);padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);white-space:nowrap}
+.syncpill.ok{color:var(--ok)}.syncpill.warn{color:var(--acc2)}
+#bg{align-items:flex-start}
+nav{background:rgba(18,8,38,.78);backdrop-filter:blur(10px)}

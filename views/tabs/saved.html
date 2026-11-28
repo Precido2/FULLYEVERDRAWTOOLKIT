@@ -1,0 +1,25 @@
+<section id="saved">
+  <div class="hgrid">
+    <div class="card span6">
+      <h3>Saved data</h3>
+      <div class="kpi" id="svStats"><div class="mut">Loading…</div></div>
+      <div class="meta" id="svNote" style="margin-top:8px"></div>
+      <div class="row" style="margin:10px 0 0"><button class="sec" id="svRefresh">Refresh now</button></div>
+    </div>
+    <div class="card span6">
+      <h3>Auto-tracking</h3>
+      <p class="mut" style="margin:0 0 8px">Your wallet is tracked automatically: the server keeps its transactions synced in the background, so every tab opens instantly from saved data.</p>
+      <div id="svTrack" class="mut">No wallet set.</div>
+    </div>
+    <div class="card span12">
+      <h3>Export saved data</h3>
+      <div class="row" style="margin:0">
+        <button class="sec" id="svRunsCsv">Quest runs (CSV)</button>
+        <button class="sec" id="svTxJson">Quest-program txs (JSON)</button>
+        <button class="sec" id="svWalletJson">My wallet txs (JSON)</button>
+        <button class="sec" id="svWalletCsv">My wallet quest runs (CSV)</button>
+      </div>
+      <div class="status" id="svStatus"></div>
+    </div>
+  </div>
+</section>

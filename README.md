@@ -4,7 +4,10 @@ Static front-end (`index.html` + `css/` + `js/`) backed by Supabase Edge Functio
 **indexer/cache** in front of Helius, so on-chain data is fetched once and then served from Postgres.
 
 ```
-index.html          page shell
+index.html          tiny shell (loads js/boot.js)
+js/boot.js          loader: pulls views/*.html and js/*.js in order (serve over http(s), not file://)
+views/              all page markup: header, nav, toast, tabs/*.html (incl. the new Saved tab)
+js/store.js         IndexedDB saved data; js/live.js background sync worker; js/bg.js card-art background; js/saved.js exports
 css/styles.css      styles
 js/env.js           PUBLIC config: Supabase URL + anon key (no secrets)
 js/config.js        collections, program ids, discriminators, tiny helpers
