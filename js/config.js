@@ -18,7 +18,7 @@ const GAME_ACCOUNTS=[
  ['Resolver (signs resolve_quest)','67jPo1qQFCKFhbAAeQ1K9vd7Pboz5nwNbdz2XUd6ShHu'],
  ['Lighthouse (wallet guard, not Everdraw)','L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95'],
 ];
-const DISC={f161b4f540169465:'start_quest',f4b276818122063a:'resolve_quest','9ec05ea4f575ac1f':'settle_quest','465caa26932ba5b0':'prepare'};
+const DISC={f161b4f540169465:'start_quest',f4b276818122063a:'resolve_quest','9ec05ea4f575ac1f':'settle_quest','465caa26932ba5b0':'prepare',d4b54f2cc8f20d69:'start_quest_alt'};
 const INV_DISC={b16931d70376711f:'lock_items','0cd82c296aea68a0':'return_items','07d855ee364ff591':'grant'};
 const KEYMAP=Object.fromEntries(COLS.map(c=>[c.key,c]));
 const $=id=>document.getElementById(id);

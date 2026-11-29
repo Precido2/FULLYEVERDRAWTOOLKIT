@@ -10,11 +10,12 @@ const ascii=(b,a,e)=>String.fromCharCode(...b.slice(a,e));
 function decodeQuestIx(dataB58,accounts){
   let b;try{b=b58dec(dataB58)}catch{return null}
   const name=DISC[hex(b,0,8)];if(!name)return{name:'unknown:'+hex(b,0,8)};
-  if(name==='start_quest'){ // disc | operation_id[32 ascii] | quest_id u32 | vec<(hero u32, equip u32)> | rules_hash[32] | u64
+  if(name==='start_quest'||name==='start_quest_alt'){ // two start variants, same data layout, different account order. disc | operation_id[32 ascii] | quest_id u32 | vec<(hero u32, equip u32)> | rules_hash[32] | u64
     let o=8;const op=ascii(b,o,o+32);o+=32;const quest=u32(b,o);o+=4;const n=u32(b,o);o+=4;const party=[];
     for(let i=0;i<n&&o+8<=b.length;i++){party.push({hero:u32(b,o),equip:u32(b,o+4)});o+=8}
     const rules=hex(b,o,o+32);
-    return{name,op,quest,party,rules,player:accounts[1],run:accounts[6]};
+    const alt=name==='start_quest_alt'; // alt: player=accounts[0], run=accounts[4]; standard: player=accounts[1], run=accounts[6]
+    return{name:'start_quest',op,quest,party,rules,player:accounts[alt?0:1],run:accounts[alt?4:6]};
   }
   if(name==='resolve_quest'){const draws=[];for(let i=0;i<5;i++)draws.push(u16(b,8+i*2));return{name,draws,run:accounts[2],resolver:accounts[0]}}
   if(name==='settle_quest') return{name,player:accounts[0],run:accounts[4]};

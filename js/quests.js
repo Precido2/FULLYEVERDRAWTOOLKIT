@@ -1,4 +1,19 @@
 // Build quest runs from decoded txs
+// Card ids are TYPES (copies allowed): the chain says how many copies of a slot came back, not WHICH copy lived.
+// Among identical copies the LOWEST draws lived (a hero survives when draws[i+1] < its chance). If the draws are
+// missing we fall back to the old behaviour (first copies). Exact when copies carry identical gear, best guess otherwise.
+function pickSurvivors(party,left,draws){
+  const by={};party.forEach((p,i)=>{(by[p.hero-1]=by[p.hero-1]||[]).push(i)});
+  const out=new Array(party.length).fill(false);
+  for(const s of Object.keys(by)){
+    const idx=by[s],m=Math.min(left[s]||0,idx.length);
+    const ok=idx.length>1&&Array.isArray(draws)&&idx.every(i=>typeof draws[i+1]==='number');
+    const order=ok?[...idx].sort((a,b)=>draws[a+1]-draws[b+1]||a-b):idx;
+    for(let k=0;k<m;k++)out[order[k]]=true;
+    left[s]=(left[s]||0)-m;
+  }
+  return out;
+}
 function buildRuns(txs,runs={}){
   for(const {sig,tx} of txs){
     const t=tx.blockTime,ixs=tx.transaction.message.instructions||[],inner=tx.meta?.innerInstructions||[];
@@ -21,7 +36,7 @@ function buildRuns(txs,runs={}){
     if(r.party&&r.returned){
       // ids are card TYPES (copies allowed) -> count returned amounts per slot
       const left={};r.returned.forEach(x=>left[x.slot]=(left[x.slot]||0)+x.amt);
-      r.survivors=r.party.map(p=>{const s=p.hero-1;if(left[s]>0){left[s]--;return true}return false});
+      r.survivors=pickSurvivors(r.party,left,r.draws);
       r.party.forEach(p=>{if(p.equip){const s=p.equip-1;if(left[s]>0)left[s]--}}); // surviving gear
       const partySlots=new Set(r.party.flatMap(p=>[p.hero-1,p.equip-1]));
       r.loot=Object.entries(left).filter(([s,a])=>a>0&&!partySlots.has(+s)).map(([s,a])=>({slot:+s,amt:a}));

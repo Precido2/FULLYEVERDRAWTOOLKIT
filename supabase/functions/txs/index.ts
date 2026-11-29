@@ -54,7 +54,7 @@ async function page(address: string, before?: string): Promise<Any[]> {
 
 // ---------------- quest decoder (server-side; mirrors the old browser decoder) ----------------
 const INV_PROGRAM = "EaWSGGSZcScR4H8UQaY6EThML5MZNZD4gjC7rWiskZzj";
-const DISC: Record<string, string> = { f161b4f540169465: "start_quest", f4b276818122063a: "resolve_quest", "9ec05ea4f575ac1f": "settle_quest" };
+const DISC: Record<string, string> = { f161b4f540169465: "start_quest", f4b276818122063a: "resolve_quest", "9ec05ea4f575ac1f": "settle_quest", d4b54f2cc8f20d69: "start_quest_alt" };
 const INV_DISC: Record<string, string> = { b16931d70376711f: "lock_items", "0cd82c296aea68a0": "return_items", "07d855ee364ff591": "grant" };
 const B58A = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 function b58dec(s: string): Uint8Array {
@@ -73,11 +73,12 @@ const ascii = (b: Uint8Array, a: number, e: number) => String.fromCharCode(...b.
 function decodeQuestIx(data: string, accounts: string[]): Any {
   let b: Uint8Array; try { b = b58dec(data); } catch { return null; }
   const name = DISC[hex(b, 0, 8)]; if (!name) return { name: "unknown" };
-  if (name === "start_quest") {
+  if (name === "start_quest" || name === "start_quest_alt") { // two start variants: same data layout, different account order
     let o = 8; const op = ascii(b, o, o + 32); o += 32; const quest = u32(b, o); o += 4; const n = u32(b, o); o += 4;
     const party: { hero: number; equip: number }[] = [];
     for (let i = 0; i < n && o + 8 <= b.length; i++) { party.push({ hero: u32(b, o), equip: u32(b, o + 4) }); o += 8; }
-    return { name, op, quest, party, rules: hex(b, o, o + 32), player: accounts[1], run: accounts[6] };
+    const alt = name === "start_quest_alt"; // alt: player=accounts[0], run=accounts[4]; standard: player=accounts[1], run=accounts[6]
+    return { name: "start_quest", op, quest, party, rules: hex(b, o, o + 32), player: accounts[alt ? 0 : 1], run: accounts[alt ? 4 : 6] };
   }
   if (name === "resolve_quest") { const draws: number[] = []; for (let i = 0; i < 5; i++) draws.push(u16(b, 8 + i * 2)); return { name, draws, run: accounts[2] }; }
   if (name === "settle_quest") return { name, player: accounts[0], run: accounts[4] };
@@ -90,11 +91,27 @@ function decodeInvIx(data: string): Any {
   if (name === "grant") { const vals: number[] = []; for (let o = 40; o + 4 <= b.length; o += 4) vals.push(u32(b, o)); return { name, vals }; }
   return { name };
 }
+// Card ids are TYPES (copies allowed): the chain says how many copies of a slot came back, not WHICH copy lived.
+// Among identical copies the LOWEST draws lived (a hero survives when draws[i+1] < its chance). No draws -> old
+// behaviour (first copies). Exact when copies carry identical gear, best guess otherwise.
+function pickSurvivors(party: Any[], left: Record<number, number>, draws: Any): boolean[] {
+  const by = new Map<number, number[]>();
+  party.forEach((p: Any, i: number) => { const s = p.hero - 1; (by.get(s) ?? by.set(s, []).get(s)!).push(i); });
+  const out: boolean[] = new Array(party.length).fill(false);
+  for (const [s, idx] of by) {
+    const m = Math.min(left[s] || 0, idx.length);
+    const ok = idx.length > 1 && Array.isArray(draws) && idx.every((i) => typeof draws[i + 1] === "number");
+    const order = ok ? [...idx].sort((a, b) => (draws[a + 1] - draws[b + 1]) || (a - b)) : idx;
+    for (let k = 0; k < m; k++) out[order[k]] = true;
+    left[s] = (left[s] || 0) - m;
+  }
+  return out;
+}
 function derive(r: Any) {
   if (r.party && r.returned) {
     const left: Record<number, number> = {};
     r.returned.forEach((x: Any) => left[x.slot] = (left[x.slot] || 0) + x.amt);
-    r.survivors = r.party.map((p: Any) => { const s = p.hero - 1; if (left[s] > 0) { left[s]--; return true; } return false; });
+    r.survivors = pickSurvivors(r.party, left, r.draws);
     r.party.forEach((p: Any) => { if (p.equip) { const s = p.equip - 1; if (left[s] > 0) left[s]--; } });
     const slots = new Set(r.party.flatMap((p: Any) => [p.hero - 1, p.equip - 1]));
     r.loot = Object.entries(left).filter(([s, a]) => (a as number) > 0 && !slots.has(+s)).map(([s, a]) => ({ slot: +s, amt: a }));
