@@ -19,7 +19,12 @@ const netFirst = async (req, cache) => { try { return await put(cache, req, awai
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const u = new URL(req.url);
-  if (u.hostname === 'assets.everdraw.io') return e.respondWith(cacheFirst(req, V + '-img'));
+  if (u.hostname === 'assets.everdraw.io') {
+    // <img> loads are cached as OPAQUE responses; handing one of those to a script's fetch() (the Download images tool) is a
+    // network error, so scripted image reads skip the cache and go straight to the network (JSON stays cache-first).
+    if (req.mode === 'cors' && /\.(png|jpe?g|webp|gif|svg)$/i.test(u.pathname)) return;
+    return e.respondWith(cacheFirst(req, V + '-img'));
+  }
   if (u.origin !== location.origin) return;
   if (req.mode === 'navigate' || u.pathname.endsWith('/js/boot.js') || u.pathname.endsWith('/sw.js')) return e.respondWith(netFirst(req, V + '-app'));
   e.respondWith(swr(req, V + '-app'));

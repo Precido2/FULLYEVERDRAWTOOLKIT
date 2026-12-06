@@ -4,7 +4,7 @@
   const BUILD = '20261129a'; // bump to bust browser caches
   const TABS = ['home','cards','packs','portfolio','scanner','feed','wquests','board','market','quest','upgrade','saved','refs'];
   const JS = ['env','bg','config','core','store','api','decoder','portfolio','scanner','quests','runs','leaderboard','market',
-              'odds','catalog','picker','ticker','upgrade','refs','home','cards','packs','ui','saved','live','main'].map(n => `js/${n}.js?v=${BUILD}`);
+              'odds','catalog','picker','ticker','upgrade','refs','home','cards','download','packs','ui','saved','live','main'].map(n => `js/${n}.js?v=${BUILD}`);
   JS.forEach(src => { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src; document.head.appendChild(l); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   const get = async p => { const r = await fetch(`${p}?v=${BUILD}`); if (!r.ok) throw new Error(`${p} ${r.status}`); return r.text(); };

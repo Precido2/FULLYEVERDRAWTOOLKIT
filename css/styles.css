@@ -273,3 +273,11 @@ section>.meta,section>p,section>.status:not(:empty){background:rgba(14,6,34,.62)
 .pk-card .pill{margin:0 3px 0 0}.pk-grid .empty{grid-column:1/-1}
 body.pk-lock{overflow:hidden}
 @media(max-width:560px){.pk-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.pk-box{max-height:94vh;padding:12px}}
+
+/* ---- Download images modal ---- */
+.dl-main{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px}.dl-chk{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.dl-bar,.dl-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.dl-btns{display:inline-flex;gap:8px;flex-wrap:wrap}
+.pk-card.dl-on{position:relative}.pk-card.dl-on::after{content:"✓";position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--acc-ink);border:2px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:14px}
+.dl-links{display:flex;flex-direction:column;gap:4px;max-height:130px;overflow:auto;font-size:13px}.dl-links a{color:var(--acc2)}
+#dlZip:disabled,#dlEach:disabled{opacity:.45;cursor:not-allowed}
