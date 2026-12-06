@@ -281,3 +281,5 @@ body.pk-lock{overflow:hidden}
 .pk-card.dl-on{position:relative}.pk-card.dl-on::after{content:"✓";position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--acc-ink);border:2px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:14px}
 .dl-links{display:flex;flex-direction:column;gap:4px;max-height:130px;overflow:auto;font-size:13px}.dl-links a{color:var(--acc2)}
 #dlZip:disabled,#dlEach:disabled{opacity:.45;cursor:not-allowed}
+
+.dl-top{align-items:center;gap:12px;margin-bottom:10px}.dl-top #dlOpen{font-size:15px;padding:10px 18px}

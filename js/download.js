@@ -145,7 +145,11 @@
     }
   }
 
-  // button on the Cards tab
-  const host = document.querySelector('#cards .row');
-  if (host) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sec'; b.id = 'dlOpen'; b.textContent = '⬇ Download images'; b.onclick = open; host.appendChild(b); }
+  // button on the Cards tab: its own prominent row at the top, so it can't get lost in the filter toolbar
+  const tab = document.getElementById('cards');
+  if (tab) {
+    const bar = document.createElement('div'); bar.className = 'row dl-top';
+    bar.innerHTML = '<button type="button" id="dlOpen">⬇ Download images (ZIP)</button><span class="meta">Pick 30+ cards, quests, equipment and main art → one zipped folder</span>';
+    bar.querySelector('#dlOpen').onclick = open; tab.insertBefore(bar, tab.firstChild);
+  }
 })();

@@ -1,7 +1,7 @@
 // Loader: pulls the markup from views/ and the code from js/. index.html stays tiny.
 // Speed: script files are preloaded IN PARALLEL with the views, then executed in order (no serial round trips).
 (async () => {
-  const BUILD = '20261129b'; // bump to bust browser caches
+  const BUILD = '20261129c'; // bump to bust browser caches
   const TABS = ['home','cards','packs','portfolio','scanner','feed','wquests','board','market','quest','upgrade','saved','refs'];
   const JS = ['env','bg','config','core','store','api','decoder','portfolio','scanner','quests','runs','leaderboard','market',
               'odds','catalog','picker','ticker','upgrade','refs','home','cards','download','packs','ui','saved','live','main'].map(n => `js/${n}.js?v=${BUILD}`);
